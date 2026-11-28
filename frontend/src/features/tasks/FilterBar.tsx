@@ -116,16 +116,6 @@ export function FilterBar({ filters, categories, onChange, onClear }: Props) {
           />
 
           <Dropdown
-            value={filters.categoryId}
-            options={categoryOptions}
-            onChange={(categoryId) => onChange({ categoryId })}
-            label="Filter by category"
-            className="w-[168px] md:hidden"
-            triggerClassName="rounded-full"
-            menuWidth={200}
-          />
-
-          <Dropdown
             value={activeSort}
             options={sortOptions.map((option) => ({ value: option.value, label: option.label }))}
             onChange={(value) => {
@@ -136,6 +126,16 @@ export function FilterBar({ filters, categories, onChange, onClear }: Props) {
             className="w-[152px]"
             triggerClassName="rounded-full"
             menuWidth={184}
+          />
+
+          <Dropdown
+            value={filters.categoryId}
+            options={categoryOptions}
+            onChange={(categoryId) => onChange({ categoryId })}
+            label="Filter by category"
+            className="w-[168px] lg:hidden"
+            triggerClassName="rounded-full"
+            menuWidth={200}
           />
         </div>
       </div>

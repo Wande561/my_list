@@ -139,7 +139,7 @@ export function TasksPage() {
       <header className="sticky top-0 z-10 bg-canvas/85 backdrop-blur">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-5 pt-6 pb-4 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            <h1 className="flex min-w-0 items-center gap-2.5 text-2xl font-semibold tracking-[0.16em] uppercase text-fg sm:text-3xl">
+            <h1 className="flex min-w-0 items-center gap-2.5 text-xl font-semibold tracking-[0.16em] uppercase text-fg sm:text-2xl md:text-3xl">
               {activeCategory && (
                 <span
                   className="size-2.5 shrink-0 rounded-full"

@@ -75,7 +75,7 @@ function StatCard({
   }
 
   return (
-    <div className="rounded-2xl border border-line bg-surface p-5">
+    <div className="rounded-2xl border border-line bg-surface p-4 xl:p-5">
       <div className="flex items-center justify-between">
         <p className="text-[10px] font-semibold tracking-[0.18em] text-muted uppercase">{label}</p>
         <span className={cn('flex size-8 items-center justify-center rounded-full', tones[tone])}>
@@ -153,7 +153,7 @@ export function DashboardPage() {
     <div className="mx-auto w-full max-w-6xl px-5 py-6 lg:px-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-[0.16em] uppercase text-fg sm:text-3xl">
+          <h1 className="text-xl font-semibold tracking-[0.16em] uppercase text-fg sm:text-2xl md:text-3xl">
             Dashboard
           </h1>
           <p className="mt-1 text-sm text-muted">
@@ -182,7 +182,7 @@ export function DashboardPage() {
         </div>
       </header>
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatCard
           label="Open"
           value={data.open}

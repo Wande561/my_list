@@ -117,7 +117,7 @@ export function CategorySidebar() {
     )
 
   return (
-    <aside className="hidden w-[268px] shrink-0 p-3 md:sticky md:top-0 md:flex md:h-screen">
+    <aside className="hidden w-[268px] shrink-0 p-3 lg:sticky lg:top-0 lg:flex lg:h-screen">
       <div className="flex w-full flex-col overflow-hidden rounded-3xl border border-line bg-surface">
         <Link to="/" className="flex items-center gap-2.5 px-5 py-5">
           <span className="flex size-9 items-center justify-center rounded-full bg-brand-500 text-[#180f04]">

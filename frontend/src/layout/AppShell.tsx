@@ -22,7 +22,7 @@ export function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Small screens get a compact bar since the sidebar is hidden. */}
-        <div className="flex items-center justify-between border-b border-line bg-canvas px-4 py-3 md:hidden">
+        <div className="flex items-center justify-between border-b border-line bg-canvas px-3 py-2.5 lg:hidden">
           <Link to="/" className="flex items-center gap-2">
             <span className="flex size-7 items-center justify-center rounded-full bg-brand-500 text-[#180f04]">
               <CheckCircle2 className="size-4" strokeWidth={2.5} />

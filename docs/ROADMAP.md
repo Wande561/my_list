@@ -36,6 +36,14 @@ Build in vertical slices: each phase leaves something demoable.
   on the calendar.
 - Dark-first palette with an orange accent; light mode keeps the same tokens with fixed contrast.
 
+## Responsive behaviour
+
+- `< 768px`: bottom sheet (full width, rounded top, `92dvh` cap, safe-area footer padding).
+- `768-1023px`: no sidebar - the compact top bar carries Tasks/Dashboard; dialogs are centred.
+- `>= 1024px`: floating sidebar returns, category filter is replaced by the sidebar.
+- Mobile form stacks due date/category; filter dropdowns share a row; stat cards use a 2x2 grid.
+- Tested at 360, 390, 412, 645, 700, 768, 820, 900, 1024 and 844x390 - no horizontal overflow.
+
 ## Conventions
 
 - DTOs at the boundary, entities never serialised.

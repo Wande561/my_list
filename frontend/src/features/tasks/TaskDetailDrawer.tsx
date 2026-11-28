@@ -63,7 +63,7 @@ export function TaskDetailDrawer({ task, onClose, onEdit, onDelete, onToggle }: 
         role="dialog"
         aria-modal="true"
         aria-label={task.title}
-        className="animate-drawer absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-surface shadow-2xl ring-1 ring-line sm:rounded-l-3xl"
+        className="animate-drawer absolute inset-y-0 right-0 flex w-full flex-col bg-surface shadow-2xl ring-1 ring-line md:max-w-md md:rounded-l-3xl"
       >
         <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
           <span
@@ -141,7 +141,7 @@ export function TaskDetailDrawer({ task, onClose, onEdit, onDelete, onToggle }: 
           </dl>
         </div>
 
-        <footer className="flex items-center justify-between gap-2 border-t border-line px-5 py-4">
+        <footer className="flex items-center justify-between gap-2 border-t border-line px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <Button
             variant={completed ? 'secondary' : 'primary'}
             onClick={() => onToggle(task)}

@@ -84,7 +84,7 @@ export function TaskFormDialog({
       title={isEdit ? 'Edit task' : 'New task'}
       description={isEdit ? undefined : 'Keep it small and specific.'}
       onClose={onClose}
-      className="max-w-xl"
+      className="md:max-w-xl"
       footer={
         <>
           <Button variant="ghost" type="button" onClick={onClose} disabled={pending}>
