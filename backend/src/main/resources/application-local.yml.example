@@ -1,0 +1,6 @@
+# Copy to application-local.yml and fill in your local Postgres credentials.
+# application-local.yml is gitignored and imported automatically by application.yml.
+spring:
+  datasource:
+    username: mylist
+    password: change-me

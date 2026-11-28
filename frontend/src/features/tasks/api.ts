@@ -1,0 +1,32 @@
+import { api } from '../../lib/api'
+import type { PageResponse, Task, TaskFilters, TaskPayload, TaskStatus } from './types'
+
+export function fetchTasks(filters: TaskFilters): Promise<PageResponse<Task>> {
+  const params = new URLSearchParams()
+  if (filters.search) params.set('search', filters.search)
+  if (filters.status) params.set('status', filters.status)
+  if (filters.priority) params.set('priority', filters.priority)
+  if (filters.categoryId) params.set('categoryId', filters.categoryId)
+  params.set('sort', filters.sort)
+  params.set('direction', filters.direction)
+  params.set('page', String(filters.page))
+  params.set('size', '20')
+
+  return api<PageResponse<Task>>(`/tasks?${params.toString()}`)
+}
+
+export function createTask(payload: TaskPayload): Promise<Task> {
+  return api<Task>('/tasks', { method: 'POST', json: payload })
+}
+
+export function updateTask(id: string, payload: TaskPayload): Promise<Task> {
+  return api<Task>(`/tasks/${id}`, { method: 'PUT', json: payload })
+}
+
+export function changeTaskStatus(id: string, status: TaskStatus): Promise<Task> {
+  return api<Task>(`/tasks/${id}/status`, { method: 'PATCH', json: { status } })
+}
+
+export function deleteTask(id: string): Promise<void> {
+  return api<void>(`/tasks/${id}`, { method: 'DELETE' })
+}
