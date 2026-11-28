@@ -1,6 +1,12 @@
 # My List
 
-A personal to-do app for work and life: tasks with categories, priorities, due dates and statuses, plus search, filtering and sorting.
+A personal to-do app for work and life: tasks with categories, priorities, due dates and statuses, plus search, filtering, sorting and a productivity dashboard.
+
+![Dashboard in dark mode](docs/screenshots/dashboard-dark.png)
+
+| Tasks | Dashboard |
+|---|---|
+| ![Tasks light](docs/screenshots/tasks-light.png) | ![Dashboard light](docs/screenshots/dashboard-light.png) |
 
 ## Stack
 
@@ -70,7 +76,7 @@ Checks:
 
 ```bash
 curl localhost:8080/api/health          # {"status":"ok","database":"up",...}
-scripts/api-smoke.sh                    # 45 end-to-end API assertions
+scripts/api-smoke.sh                    # 55 end-to-end API assertions
 cd backend && ./mvnw test               # unit tests
 cd frontend && npm run build            # typecheck + production build
 ```
@@ -96,6 +102,7 @@ requires `Authorization: Bearer <token>`.
 | PUT | `/tasks/{id}` | Full update |
 | PATCH | `/tasks/{id}/status` | `{"status":"COMPLETED"}` |
 | DELETE | `/tasks/{id}` | Delete task |
+| GET | `/stats` | Dashboard aggregates, `?days=7`..`90` |
 
 `GET /tasks` query parameters:
 
@@ -116,6 +123,16 @@ Priority and status sort by meaning (HIGH first, PENDING first), not alphabetica
 Errors use one shape: `{ "timestamp", "status", "error", "message", "path" }`,
 plus `fieldErrors` for validation failures.
 
+## Interface
+
+- **Themes** - light, dark, or follow the system. The choice is stored and applied before first paint (no flash).
+- **Dashboard** - open / completed-today / overdue / due-today counts, a 7, 14 or 30 day created-vs-completed chart,
+  status split with completion rate, per-category bars, and an "up next" list.
+- **Task details** - click a task title to open a side panel with notes, metadata and actions.
+- **Shortcuts** - `n` new task, `/` focus search, `Esc` close panels.
+- **Categories** - add, rename, recolour and delete straight from the sidebar.
+- **URL state** - search, filters, sort and page live in the query string, so refresh and back/forward keep the view.
+
 ## Security notes
 
 - Passwords are BCrypt-hashed; emails are normalised to lowercase.
@@ -126,4 +143,4 @@ plus `fieldErrors` for validation failures.
 
 ## Roadmap
 
-See [docs/ROADMAP.md](docs/ROADMAP.md). Phases 0-3 are complete.
+See [docs/ROADMAP.md](docs/ROADMAP.md). Phases 0-5 are complete.

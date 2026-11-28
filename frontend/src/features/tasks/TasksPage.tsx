@@ -4,11 +4,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ClipboardList, Plus, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '../../components/ui/Button'
-import { Spinner } from '../../components/ui/Spinner'
 import { errorMessage } from '../../lib/api'
+import { useHotkeys } from '../../lib/useHotkeys'
 import { fetchCategories } from '../categories/api'
 import { createTask, changeTaskStatus, deleteTask, fetchTasks, updateTask } from './api'
 import { FilterBar } from './FilterBar'
+import { TaskDetailDrawer } from './TaskDetailDrawer'
 import { TaskFormDialog } from './TaskFormDialog'
 import { TaskRow } from './TaskRow'
 import type {
@@ -25,6 +26,7 @@ export function TasksPage() {
   const [params, setParams] = useSearchParams()
   const queryClient = useQueryClient()
   const [dialog, setDialog] = useState<{ task?: Task } | null>(null)
+  const [selected, setSelected] = useState<Task | null>(null)
 
   const filters: TaskFilters = {
     search: params.get('search') ?? '',
@@ -65,7 +67,9 @@ export function TasksPage() {
       input.id ? updateTask(input.id, input.payload) : createTask(input.payload),
     onSuccess: (_task, input) => {
       invalidateTasks()
+      queryClient.invalidateQueries({ queryKey: ['stats'] })
       setDialog(null)
+      setSelected(null)
       toast.success(input.id ? 'Task updated' : 'Task created')
     },
   })
@@ -73,14 +77,20 @@ export function TasksPage() {
   const toggle = useMutation({
     mutationFn: (task: Task) =>
       changeTaskStatus(task.id, task.status === 'COMPLETED' ? 'PENDING' : 'COMPLETED'),
-    onSuccess: invalidateTasks,
+    onSuccess: (updated) => {
+      invalidateTasks()
+      queryClient.invalidateQueries({ queryKey: ['stats'] })
+      setSelected((previous) => (previous && previous.id === updated.id ? updated : previous))
+    },
     onError: (error) => toast.error(errorMessage(error)),
   })
 
   const remove = useMutation({
     mutationFn: deleteTask,
-    onSuccess: () => {
+    onSuccess: (_data, id) => {
       invalidateTasks()
+      queryClient.invalidateQueries({ queryKey: ['stats'] })
+      setSelected((previous) => (previous?.id === id ? null : previous))
       toast.success('Task deleted')
     },
     onError: (error) => toast.error(errorMessage(error)),
@@ -114,15 +124,22 @@ export function TasksPage() {
     setDialog(null)
   }
 
+  useHotkeys({
+    onNew: () => {
+      if (!dialog && !selected) openCreate()
+    },
+    onSearch: () => document.getElementById('task-search')?.focus(),
+  })
+
   const page = tasks.data?.page ?? filters.page
   const totalPages = tasks.data?.totalPages ?? 0
 
   return (
     <div className="flex min-h-full flex-col">
-      <header className="border-b border-slate-200 bg-white/80 px-5 py-4 backdrop-blur lg:px-8">
+      <header className="sticky top-0 z-10 border-b border-line bg-surface/80 px-5 py-4 backdrop-blur lg:px-8">
         <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-slate-900">
+            <h1 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-fg">
               {activeCategory && (
                 <span
                   className="size-2.5 shrink-0 rounded-full"
@@ -131,14 +148,19 @@ export function TasksPage() {
               )}
               <span className="truncate">{activeCategory?.name ?? 'All tasks'}</span>
             </h1>
-            <p className="mt-0.5 text-xs text-slate-500">
-              {tasks.data ? `${tasks.data.totalElements} ${tasks.data.totalElements === 1 ? 'task' : 'tasks'}` : 'Loading…'}
+            <p className="mt-0.5 text-xs text-muted">
+              {tasks.data
+                ? `${tasks.data.totalElements} ${tasks.data.totalElements === 1 ? 'task' : 'tasks'}`
+                : 'Loading…'}
             </p>
           </div>
 
-          <Button onClick={openCreate}>
+          <Button onClick={openCreate} title="New task (n)">
             <Plus className="size-4" />
             New task
+            <kbd className="ml-1 hidden rounded border border-white/25 px-1 text-[10px] font-normal text-white/80 sm:inline">
+              n
+            </kbd>
           </Button>
         </div>
       </header>
@@ -157,16 +179,16 @@ export function TasksPage() {
               {[0, 1, 2].map((row) => (
                 <div
                   key={row}
-                  className="h-[86px] animate-pulse rounded-xl border border-slate-200 bg-white"
+                  className="h-[86px] animate-pulse rounded-xl border border-line bg-surface"
                 />
               ))}
             </div>
           )}
 
           {tasks.isError && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">
+            <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
               <p className="font-medium">Could not load tasks</p>
-              <p className="mt-1 text-red-700">{errorMessage(tasks.error)}</p>
+              <p className="mt-1 opacity-90">{errorMessage(tasks.error)}</p>
               <Button
                 variant="secondary"
                 size="sm"
@@ -180,14 +202,14 @@ export function TasksPage() {
           )}
 
           {tasks.data && tasks.data.content.length === 0 && (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white/60 px-6 py-14 text-center">
-              <span className="flex size-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-surface/60 px-6 py-14 text-center">
+              <span className="flex size-12 items-center justify-center rounded-2xl bg-surface-muted text-muted">
                 <ClipboardList className="size-6" />
               </span>
-              <h2 className="mt-4 text-sm font-semibold text-slate-900">
+              <h2 className="mt-4 text-sm font-semibold text-fg">
                 {hasFilters ? 'Nothing matches those filters' : 'No tasks yet'}
               </h2>
-              <p className="mt-1 max-w-xs text-sm text-slate-500">
+              <p className="mt-1 max-w-xs text-sm text-muted">
                 {hasFilters
                   ? 'Try a different search, priority or status.'
                   : 'Add your first task and start clearing your head.'}
@@ -220,6 +242,7 @@ export function TasksPage() {
                     key={task.id}
                     task={task}
                     busy={toggle.isPending && toggle.variables?.id === task.id}
+                    onOpen={setSelected}
                     onToggle={(value) => toggle.mutate(value)}
                     onEdit={openEdit}
                     onDelete={onDelete}
@@ -228,7 +251,7 @@ export function TasksPage() {
               </ul>
 
               {totalPages > 1 && (
-                <div className="mt-5 flex items-center justify-between text-sm text-slate-600">
+                <div className="mt-5 flex items-center justify-between text-sm text-muted">
                   <Button
                     variant="secondary"
                     size="sm"
@@ -237,7 +260,7 @@ export function TasksPage() {
                   >
                     Previous
                   </Button>
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs">
                     Page {page + 1} of {totalPages}
                   </span>
                   <Button
@@ -248,12 +271,6 @@ export function TasksPage() {
                   >
                     Next
                   </Button>
-                </div>
-              )}
-
-              {toggle.isPending && (
-                <div className="pointer-events-none fixed bottom-4 left-1/2 -translate-x-1/2">
-                  <Spinner className="size-4" />
                 </div>
               )}
             </>
@@ -270,6 +287,16 @@ export function TasksPage() {
           error={save.error ? errorMessage(save.error) : null}
           onClose={closeDialog}
           onSubmit={(payload) => save.mutate({ id: dialog.task?.id, payload })}
+        />
+      )}
+
+      {selected && (
+        <TaskDetailDrawer
+          task={selected}
+          onClose={() => setSelected(null)}
+          onEdit={(task) => openEdit(task)}
+          onDelete={onDelete}
+          onToggle={(task) => toggle.mutate(task)}
         />
       )}
     </div>

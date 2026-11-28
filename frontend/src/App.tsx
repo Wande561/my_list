@@ -1,9 +1,16 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { LoginPage } from './features/auth/LoginPage'
 import { RegisterPage } from './features/auth/RegisterPage'
 import { TasksPage } from './features/tasks/TasksPage'
 import { AppShell } from './layout/AppShell'
 import { ProtectedRoute } from './routes/ProtectedRoute'
+import { FullPageSpinner } from './components/ui/Spinner'
+
+// Charts pull in Recharts; keep that weight out of the main bundle.
+const DashboardPage = lazy(() =>
+  import('./features/stats/DashboardPage').then((module) => ({ default: module.DashboardPage })),
+)
 
 export default function App() {
   return (
@@ -14,6 +21,14 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
           <Route index element={<TasksPage />} />
+          <Route
+            path="dashboard"
+            element={
+              <Suspense fallback={<FullPageSpinner />}>
+                <DashboardPage />
+              </Suspense>
+            }
+          />
         </Route>
       </Route>
 

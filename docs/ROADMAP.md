@@ -8,13 +8,23 @@ Build in vertical slices: each phase leaves something demoable.
 | 1. Auth | done | `User` entity + migration, BCrypt, JWT service, register/login/me, error handling |
 | 2. Tasks CRUD | done | `Task`/`Category` entities, owner-scoped service, REST API, login/register pages, task list + form |
 | 3. Search, filter, sort | done | JPA Specifications, paging, search box, status/priority/category filters, sorting, URL-synced state |
-| 4. UI shell | next | Layout polish, dark + light theme, task detail panel, empty/loading states, keyboard shortcuts |
-| 5. Dashboard | todo | Aggregate stats endpoint, charts (completion per day, by priority/category), stat cards |
-| 6. Drag and drop | todo | `position` column, reorder endpoint, `@dnd-kit` sortable list |
+| 4. UI shell | done | Light/dark/system theme, task detail drawer, keyboard shortcuts, category rename + recolour, sticky sidebar |
+| 5. Dashboard | done | `/api/stats` aggregates, stat cards, activity chart, status split, category bars, up-next list |
+| 6. Drag and drop | next | `position` column, reorder endpoint, `@dnd-kit` sortable list |
 | 7. Subtasks | todo | Self-referencing parent task, progress rollup, indented UI |
 | 8. Recurring tasks | todo | Recurrence rule columns, scheduled job spawning next occurrence |
 | 9. Reminders | todo | `remind_at`, scheduled scanner, in-app notification centre (email later) |
 | 10. Harden and ship | todo | JUnit + MockMvc + Testcontainers, frontend tests, Docker Compose, CI |
+
+## Done in phases 4 and 5
+
+- Semantic colour tokens (`--canvas`, `--surface`, `--line`, `--fg`, `--muted`, `--brand-soft`) with a
+  `.dark` override, so components use `bg-surface`/`text-muted` instead of hard-coded slate values.
+- Theme menu (light/dark/system) with `localStorage` persistence and an inline pre-paint script.
+- Task detail drawer, `n` / `/` / `Esc` shortcuts, sidebar category editing.
+- `GET /api/stats?days=N` (clamped 7-90): totals, status/priority maps, category counts including
+  uncategorised, overdue/due-today/completed-today, and a `generate_series` daily trend.
+- Dashboard route is lazy-loaded so Recharts stays out of the main bundle.
 
 ## Conventions
 
@@ -24,11 +34,10 @@ Build in vertical slices: each phase leaves something demoable.
 - API errors share one JSON shape (`ApiError`).
 - Client data goes through TanStack Query; no ad-hoc `useEffect` fetching.
 - Sort/filter state lives in the URL so views are shareable and back/forward works.
+- Colours come from semantic tokens, never raw slate values, so theming stays in one place.
 
-## Phase 4 candidates
+## Phase 6 candidates
 
-- Dark mode via Tailwind's `.dark` class on `<html>` + persisted preference.
-- Task detail side panel instead of editing everything in a modal.
-- Keyboard: `n` new task, `/` focus search, `Esc` close.
-- Category rename/recolour in the sidebar (backend already supports PUT).
-- Bulk actions (complete/delete several tasks).
+- `position` column + bulk reorder endpoint; `@dnd-kit/sortable` on the task list.
+- Cross-status drag (drop into Done completes the task).
+- Optimistic reorder with rollback on failure.

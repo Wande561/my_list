@@ -2,12 +2,12 @@ import { Loader2 } from 'lucide-react'
 import { cn } from '../../lib/cn'
 
 export function Spinner({ className }: { className?: string }) {
-  return <Loader2 className={cn('size-5 animate-spin text-slate-400', className)} />
+  return <Loader2 className={cn('size-5 animate-spin text-muted', className)} />
 }
 
 export function FullPageSpinner() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50">
+    <div className="flex min-h-screen items-center justify-center bg-canvas">
       <Spinner className="size-6" />
     </div>
   )

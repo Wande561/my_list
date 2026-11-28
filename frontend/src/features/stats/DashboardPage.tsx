@@ -1,0 +1,407 @@
+import { useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { format, parseISO } from 'date-fns'
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
+import {
+  AlertTriangle,
+  ArrowRight,
+  CalendarClock,
+  CheckCircle2,
+  ListTodo,
+  type LucideIcon,
+} from 'lucide-react'
+import { cn } from '../../lib/cn'
+import { fetchStats } from './api'
+import { formatDueDate, isOverdue } from '../../lib/date'
+import { fetchTasks } from '../tasks/api'
+import { PRIORITY_LABELS, type TaskStatus } from '../tasks/types'
+
+const STATUS_COLORS: Record<TaskStatus, string> = {
+  PENDING: '#94a3b8',
+  IN_PROGRESS: '#3b82f6',
+  COMPLETED: '#10b981',
+}
+
+const STATUS_NAMES: Record<TaskStatus, string> = {
+  PENDING: 'Pending',
+  IN_PROGRESS: 'In progress',
+  COMPLETED: 'Completed',
+}
+
+const RANGES = [7, 14, 30]
+
+const tooltipStyle = {
+  backgroundColor: 'var(--surface)',
+  border: '1px solid var(--line)',
+  borderRadius: 12,
+  color: 'var(--fg)',
+  fontSize: 12,
+  boxShadow: '0 10px 25px -10px rgb(0 0 0 / 0.25)',
+}
+
+function StatCard({
+  label,
+  value,
+  hint,
+  icon: Icon,
+  tone = 'default',
+}: {
+  label: string
+  value: number
+  hint: string
+  icon: LucideIcon
+  tone?: 'default' | 'danger' | 'success' | 'warning'
+}) {
+  const tones = {
+    default: 'bg-brand-soft text-brand-soft-fg',
+    danger: 'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-300',
+    success: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300',
+    warning: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300',
+  }
+
+  return (
+    <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
+      <div className="flex items-start justify-between">
+        <p className="text-xs font-medium tracking-wide text-muted uppercase">{label}</p>
+        <span className={cn('flex size-8 items-center justify-center rounded-lg', tones[tone])}>
+          <Icon className="size-4" />
+        </span>
+      </div>
+      <p className="mt-3 text-3xl font-semibold tracking-tight text-fg tabular-nums">{value}</p>
+      <p className="mt-1 text-xs text-muted">{hint}</p>
+    </div>
+  )
+}
+
+function Card({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
+  return (
+    <section className={cn('rounded-2xl border border-line bg-surface p-5 shadow-sm', className)}>
+      <h2 className="text-sm font-semibold text-fg">{title}</h2>
+      <div className="mt-4">{children}</div>
+    </section>
+  )
+}
+
+export function DashboardPage() {
+  const [days, setDays] = useState(14)
+
+  const stats = useQuery({ queryKey: ['stats', days], queryFn: () => fetchStats(days) })
+  const upcoming = useQuery({
+    queryKey: ['tasks', 'upcoming'],
+    queryFn: () =>
+      fetchTasks({
+        search: '',
+        status: '',
+        priority: '',
+        categoryId: '',
+        sort: 'dueDate',
+        direction: 'asc',
+        page: 0,
+      }),
+  })
+
+  if (stats.isPending) {
+    return (
+      <div className="mx-auto w-full max-w-5xl px-5 py-8 lg:px-8">
+        <div className="h-8 w-40 animate-pulse rounded-lg bg-surface-muted" />
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((card) => (
+            <div key={card} className="h-32 animate-pulse rounded-2xl border border-line bg-surface" />
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  if (stats.isError || !stats.data) {
+    return (
+      <div className="mx-auto w-full max-w-5xl px-5 py-8 lg:px-8">
+        <p className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
+          Could not load your dashboard.
+        </p>
+      </div>
+    )
+  }
+
+  const data = stats.data
+  const statusData = (Object.keys(data.byStatus) as TaskStatus[]).map((status) => ({
+    name: STATUS_NAMES[status],
+    value: data.byStatus[status],
+    color: STATUS_COLORS[status],
+  }))
+  const completionRate =
+    data.total === 0 ? 0 : Math.round((data.completed / data.total) * 100)
+  const nextTasks = (upcoming.data?.content ?? [])
+    .filter((task) => task.status !== 'COMPLETED')
+    .slice(0, 5)
+
+  return (
+    <div className="mx-auto w-full max-w-5xl px-5 py-6 lg:px-8">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-fg">Dashboard</h1>
+          <p className="mt-0.5 text-sm text-muted">
+            {data.open === 0
+              ? 'Nothing open — enjoy the quiet.'
+              : `${data.open} open ${data.open === 1 ? 'task' : 'tasks'} across your list.`}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-1 rounded-lg border border-line bg-surface p-0.5 text-xs shadow-sm">
+          {RANGES.map((range) => (
+            <button
+              key={range}
+              type="button"
+              onClick={() => setDays(range)}
+              className={cn(
+                'rounded-md px-2.5 py-1 font-medium transition-colors',
+                days === range
+                  ? 'bg-fg text-canvas'
+                  : 'text-muted hover:bg-surface-muted hover:text-fg',
+              )}
+            >
+              {range}d
+            </button>
+          ))}
+        </div>
+      </header>
+
+      <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          label="Open"
+          value={data.open}
+          hint={`${data.byStatus.PENDING} pending · ${data.byStatus.IN_PROGRESS} in progress`}
+          icon={ListTodo}
+        />
+        <StatCard
+          label="Completed today"
+          value={data.completedToday}
+          hint={`${data.completed} completed all time`}
+          icon={CheckCircle2}
+          tone="success"
+        />
+        <StatCard
+          label="Overdue"
+          value={data.overdue}
+          hint={data.overdue === 0 ? 'All caught up' : 'Past due and still open'}
+          icon={AlertTriangle}
+          tone={data.overdue > 0 ? 'danger' : 'default'}
+        />
+        <StatCard
+          label="Due today"
+          value={data.dueToday}
+          hint="Due before midnight"
+          icon={CalendarClock}
+          tone={data.dueToday > 0 ? 'warning' : 'default'}
+        />
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        <Card title={`Activity — last ${days} days`} className="lg:col-span-2">
+          <ResponsiveContainer width="100%" height={240}>
+            <AreaChart data={data.trend} margin={{ top: 4, right: 4, left: -18, bottom: 0 }}>
+              <defs>
+                <linearGradient id="createdFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#818cf8" stopOpacity={0.28} />
+                  <stop offset="100%" stopColor="#818cf8" stopOpacity={0} />
+                </linearGradient>
+                <linearGradient id="completedFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#34d399" stopOpacity={0.28} />
+                  <stop offset="100%" stopColor="#34d399" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" vertical={false} />
+              <XAxis
+                dataKey="date"
+                tickFormatter={(value: string) => format(parseISO(value), 'd MMM')}
+                tick={{ fontSize: 11, fill: 'var(--muted)' }}
+                axisLine={false}
+                tickLine={false}
+                minTickGap={24}
+              />
+              <YAxis
+                allowDecimals={false}
+                tick={{ fontSize: 11, fill: 'var(--muted)' }}
+                axisLine={false}
+                tickLine={false}
+                width={38}
+              />
+              <Tooltip
+                contentStyle={tooltipStyle}
+                labelFormatter={(label) => format(parseISO(String(label)), 'EEE d MMM')}
+              />
+              <Area
+                type="monotone"
+                dataKey="created"
+                name="Created"
+                stroke="#818cf8"
+                strokeWidth={2}
+                fill="url(#createdFill)"
+              />
+              <Area
+                type="monotone"
+                dataKey="completed"
+                name="Completed"
+                stroke="#34d399"
+                strokeWidth={2}
+                fill="url(#completedFill)"
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+
+          <div className="mt-2 flex items-center gap-4 text-xs text-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-indigo-400" /> Created
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-emerald-400" /> Completed
+            </span>
+          </div>
+        </Card>
+
+        <Card title="Status split">
+          {data.total === 0 ? (
+            <p className="py-16 text-center text-sm text-muted">No tasks yet</p>
+          ) : (
+            <div className="relative">
+              <ResponsiveContainer width="100%" height={200}>
+                <PieChart>
+                  <Pie
+                    data={statusData}
+                    dataKey="value"
+                    nameKey="name"
+                    innerRadius={58}
+                    outerRadius={82}
+                    paddingAngle={2}
+                    strokeWidth={0}
+                  >
+                    {statusData.map((entry) => (
+                      <Cell key={entry.name} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip contentStyle={tooltipStyle} />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-2xl font-semibold text-fg tabular-nums">{completionRate}%</span>
+                <span className="text-[11px] text-muted">complete</span>
+              </div>
+
+              <ul className="mt-2 space-y-1.5">
+                {statusData.map((entry) => (
+                  <li key={entry.name} className="flex items-center justify-between text-xs">
+                    <span className="inline-flex items-center gap-1.5 text-muted">
+                      <span
+                        className="size-2 rounded-full"
+                        style={{ backgroundColor: entry.color }}
+                      />
+                      {entry.name}
+                    </span>
+                    <span className="font-medium text-fg tabular-nums">{entry.value}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </Card>
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <Card title="By category">
+          {data.byCategory.length === 0 ? (
+            <p className="py-12 text-center text-sm text-muted">No tasks yet</p>
+          ) : (
+            <ResponsiveContainer
+              width="100%"
+              height={Math.max(140, data.byCategory.length * 40)}
+            >
+              <BarChart
+                data={data.byCategory}
+                layout="vertical"
+                margin={{ top: 0, right: 12, left: 0, bottom: 0 }}
+              >
+                <XAxis
+                  type="number"
+                  allowDecimals={false}
+                  tick={{ fontSize: 11, fill: 'var(--muted)' }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  width={92}
+                  tick={{ fontSize: 11, fill: 'var(--muted)' }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'var(--surface-muted)' }} />
+                <Bar dataKey="count" name="Tasks" radius={[0, 4, 4, 0]} barSize={16}>
+                  {data.byCategory.map((category) => (
+                    <Cell key={category.id ?? 'none'} fill={category.color} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </Card>
+
+        <Card title="Up next">
+          {nextTasks.length === 0 ? (
+            <p className="py-12 text-center text-sm text-muted">Nothing scheduled</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {nextTasks.map((task) => (
+                <li key={task.id}>
+                  <Link
+                    to="/"
+                    className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:opacity-80"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-fg">{task.title}</p>
+                      <p className="mt-0.5 flex items-center gap-2 text-xs text-muted">
+                        {task.categoryName ?? 'Uncategorised'}
+                        <span className="text-muted/50">·</span>
+                        <span
+                          className={cn(
+                            isOverdue(task.dueDate, task.status) && 'font-medium text-red-600 dark:text-red-400',
+                          )}
+                        >
+                          {task.dueDate ? formatDueDate(task.dueDate) : 'No due date'}
+                        </span>
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-md bg-surface-muted px-1.5 py-0.5 text-[11px] font-medium text-muted">
+                      {PRIORITY_LABELS[task.priority]}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <Link
+            to="/"
+            className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300"
+          >
+            View all tasks <ArrowRight className="size-3" />
+          </Link>
+        </Card>
+      </div>
+    </div>
+  )
+}

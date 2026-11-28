@@ -1,31 +1,35 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  CheckCircle2,
-  Inbox,
-  LogOut,
-  Plus,
-  Trash2,
-} from 'lucide-react'
+import { BarChart3, CheckCircle2, Inbox, LogOut, Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '../../lib/cn'
 import { errorMessage } from '../../lib/api'
-import { createCategory, deleteCategory, fetchCategories } from '../categories/api'
+import { Button } from '../../components/ui/Button'
+import { Field, Input } from '../../components/ui/Field'
+import { Modal } from '../../components/ui/Modal'
+import { ThemeToggle } from '../theme/ThemeToggle'
 import { useAuth } from '../auth/AuthProvider'
+import { createCategory, deleteCategory, fetchCategories, updateCategory } from './api'
 import type { Category } from '../tasks/types'
 
 const PALETTE = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#06b6d4', '#8b5cf6', '#ec4899', '#84cc16']
 
 export function CategorySidebar() {
   const { user, logout } = useAuth()
-  const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [params] = useSearchParams()
   const queryClient = useQueryClient()
 
   const activeCategoryId = params.get('category') ?? ''
+  const onDashboard = location.pathname.startsWith('/dashboard')
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [color, setColor] = useState(PALETTE[0])
+  const [editing, setEditing] = useState<Category | null>(null)
+  const [editName, setEditName] = useState('')
+  const [editColor, setEditColor] = useState(PALETTE[0])
 
   const categories = useQuery({ queryKey: ['categories'], queryFn: fetchCategories })
 
@@ -37,6 +41,18 @@ export function CategorySidebar() {
       setAdding(false)
       selectCategory(created.id)
       toast.success(`Category "${created.name}" added`)
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  })
+
+  const update = useMutation({
+    mutationFn: (input: { id: string; name: string; color: string }) =>
+      updateCategory(input.id, { name: input.name, color: input.color }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['categories'] })
+      queryClient.invalidateQueries({ queryKey: ['tasks'] })
+      setEditing(null)
+      toast.success('Category updated')
     },
     onError: (error) => toast.error(errorMessage(error)),
   })
@@ -57,13 +73,25 @@ export function CategorySidebar() {
     if (id) next.set('category', id)
     else next.delete('category')
     next.delete('page')
-    setParams(next)
+    navigate({ pathname: '/', search: next.toString() })
   }
 
   function onCreate(event: FormEvent) {
     event.preventDefault()
     if (!name.trim()) return
     create.mutate({ name: name.trim(), color })
+  }
+
+  function startEditing(category: Category) {
+    setEditing(category)
+    setEditName(category.name)
+    setEditColor(category.color)
+  }
+
+  function onRename(event: FormEvent) {
+    event.preventDefault()
+    if (!editing || !editName.trim()) return
+    update.mutate({ id: editing.id, name: editName.trim(), color: editColor })
   }
 
   function onDelete(category: Category) {
@@ -81,40 +109,53 @@ export function CategorySidebar() {
       .join('') ?? '?'
 
   return (
-    <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white md:flex">
+    <aside className="hidden w-64 shrink-0 flex-col border-r border-line bg-surface md:sticky md:top-0 md:flex md:h-screen">
       <Link to="/" className="flex items-center gap-2 px-5 py-5">
         <span className="flex size-8 items-center justify-center rounded-lg bg-brand-600 text-white shadow-sm">
           <CheckCircle2 className="size-4.5" />
         </span>
-        <span className="font-semibold tracking-tight text-slate-900">My List</span>
+        <span className="font-semibold tracking-tight text-fg">My List</span>
       </Link>
 
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 pb-4">
-        <div>
+        <div className="space-y-0.5">
           <button
             type="button"
             onClick={() => selectCategory('')}
             className={cn(
               'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-              activeCategoryId === ''
-                ? 'bg-brand-50 text-brand-700'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+              activeCategoryId === '' && !onDashboard
+                ? 'bg-brand-soft text-brand-soft-fg'
+                : 'text-muted hover:bg-surface-muted hover:text-fg',
             )}
           >
             <Inbox className="size-4" />
-            All tasks
+            Tasks
           </button>
+
+          <Link
+            to="/dashboard"
+            className={cn(
+              'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+              onDashboard
+                ? 'bg-brand-soft text-brand-soft-fg'
+                : 'text-muted hover:bg-surface-muted hover:text-fg',
+            )}
+          >
+            <BarChart3 className="size-4" />
+            Dashboard
+          </Link>
         </div>
 
         <div>
           <div className="flex items-center justify-between px-3 pb-1.5">
-            <p className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+            <p className="text-[11px] font-semibold tracking-wider text-muted/80 uppercase">
               Categories
             </p>
             <button
               type="button"
               onClick={() => setAdding((value) => !value)}
-              className="rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+              className="rounded-md p-1 text-muted transition-colors hover:bg-surface-muted hover:text-fg"
               aria-label="New category"
             >
               <Plus className="size-3.5" />
@@ -122,14 +163,17 @@ export function CategorySidebar() {
           </div>
 
           {adding && (
-            <form onSubmit={onCreate} className="mb-2 space-y-2 rounded-xl border border-slate-200 p-2.5">
+            <form
+              onSubmit={onCreate}
+              className="mb-2 space-y-2 rounded-xl border border-line p-2.5"
+            >
               <input
                 autoFocus
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder="Category name"
                 maxLength={60}
-                className="h-8 w-full rounded-md border border-slate-200 px-2 text-xs focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none"
+                className="h-8 w-full rounded-md border border-line bg-surface px-2 text-xs text-fg placeholder:text-muted/60 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none"
               />
               <div className="flex flex-wrap gap-1.5">
                 {PALETTE.map((swatch) => (
@@ -140,7 +184,9 @@ export function CategorySidebar() {
                     aria-label={`Use colour ${swatch}`}
                     className={cn(
                       'size-4 rounded-full transition-transform',
-                      color === swatch ? 'ring-2 ring-slate-900/30 ring-offset-1' : 'hover:scale-110',
+                      color === swatch
+                        ? 'ring-2 ring-fg/30 ring-offset-1 ring-offset-surface'
+                        : 'hover:scale-110',
                     )}
                     style={{ backgroundColor: swatch }}
                   />
@@ -159,7 +205,7 @@ export function CategorySidebar() {
           {categories.isPending ? (
             <div className="space-y-1 px-3 py-2">
               {[0, 1, 2].map((row) => (
-                <div key={row} className="h-5 animate-pulse rounded bg-slate-100" />
+                <div key={row} className="h-5 animate-pulse rounded bg-surface-muted" />
               ))}
             </div>
           ) : (
@@ -171,9 +217,9 @@ export function CategorySidebar() {
                     onClick={() => selectCategory(category.id)}
                     className={cn(
                       'flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors',
-                      activeCategoryId === category.id
-                        ? 'bg-brand-50 font-medium text-brand-700'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+                      activeCategoryId === category.id && !onDashboard
+                        ? 'bg-brand-soft font-medium text-brand-soft-fg'
+                        : 'text-muted hover:bg-surface-muted hover:text-fg',
                     )}
                   >
                     <span
@@ -182,14 +228,25 @@ export function CategorySidebar() {
                     />
                     <span className="truncate">{category.name}</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => onDelete(category)}
-                    aria-label={`Delete ${category.name}`}
-                    className="mr-1 rounded-md p-1 text-slate-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-red-50 hover:text-red-600"
-                  >
-                    <Trash2 className="size-3.5" />
-                  </button>
+
+                  <div className="flex opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                    <button
+                      type="button"
+                      onClick={() => startEditing(category)}
+                      aria-label={`Edit ${category.name}`}
+                      className="rounded-md p-1 text-muted hover:bg-surface-muted hover:text-fg"
+                    >
+                      <Pencil className="size-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDelete(category)}
+                      aria-label={`Delete ${category.name}`}
+                      className="mr-1 rounded-md p-1 text-muted hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -197,24 +254,74 @@ export function CategorySidebar() {
         </div>
       </nav>
 
-      <div className="flex items-center gap-2.5 border-t border-slate-200 px-4 py-3">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-semibold text-white">
+      <div className="flex items-center gap-2.5 border-t border-line px-4 py-3">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-fg text-xs font-semibold text-canvas">
           {initials}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-slate-800">{user?.displayName}</p>
-          <p className="truncate text-xs text-slate-500">{user?.email}</p>
+          <p className="truncate text-sm font-medium text-fg">{user?.displayName}</p>
+          <p className="truncate text-xs text-muted">{user?.email}</p>
         </div>
+        <ThemeToggle />
         <button
           type="button"
           onClick={logout}
           aria-label="Sign out"
           title="Sign out"
-          className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+          className="rounded-lg p-1.5 text-muted transition-colors hover:bg-surface-muted hover:text-fg"
         >
           <LogOut className="size-4" />
         </button>
       </div>
+
+      <Modal
+        open={Boolean(editing)}
+        title="Edit category"
+        onClose={() => setEditing(null)}
+        footer={
+          <>
+            <Button variant="secondary" type="button" onClick={() => setEditing(null)}>
+              Cancel
+            </Button>
+            <Button type="submit" form="category-form" disabled={update.isPending || !editName.trim()}>
+              {update.isPending ? 'Saving…' : 'Save'}
+            </Button>
+          </>
+        }
+      >
+        <form id="category-form" onSubmit={onRename} className="space-y-4">
+          <Field label="Name" htmlFor="category-name">
+            <Input
+              id="category-name"
+              autoFocus
+              required
+              maxLength={60}
+              value={editName}
+              onChange={(event) => setEditName(event.target.value)}
+            />
+          </Field>
+          <div>
+            <p className="text-xs font-medium text-muted">Colour</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {PALETTE.map((swatch) => (
+                <button
+                  key={swatch}
+                  type="button"
+                  onClick={() => setEditColor(swatch)}
+                  aria-label={`Use colour ${swatch}`}
+                  className={cn(
+                    'size-6 rounded-full transition-transform',
+                    editColor === swatch
+                      ? 'ring-2 ring-fg/40 ring-offset-2 ring-offset-surface'
+                      : 'hover:scale-110',
+                  )}
+                  style={{ backgroundColor: swatch }}
+                />
+              ))}
+            </div>
+          </div>
+        </form>
+      </Modal>
     </aside>
   )
 }

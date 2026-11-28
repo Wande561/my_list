@@ -32,6 +32,9 @@ const sortOptions: { value: string; label: string; sort: SortField; direction: S
   { value: 'title:asc', label: 'Title A–Z', sort: 'title', direction: 'asc' },
 ]
 
+const selectClass =
+  'h-10 rounded-xl border border-line bg-surface px-2.5 pr-8 text-sm text-fg shadow-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none'
+
 export function FilterBar({ filters, categories, onChange, onClear }: Props) {
   const [search, setSearch] = useState(filters.search)
 
@@ -62,20 +65,21 @@ export function FilterBar({ filters, categories, onChange, onClear }: Props) {
     <div className="space-y-3">
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
           <input
+            id="task-search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search tasks…"
+            placeholder="Search tasks… (press /)"
             aria-label="Search tasks"
-            className="h-10 w-full rounded-xl border border-slate-200 bg-white pr-9 pl-9 text-sm shadow-sm placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none"
+            className="h-10 w-full rounded-xl border border-line bg-surface pr-9 pl-9 text-sm text-fg shadow-sm placeholder:text-muted/60 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none"
           />
           {search && (
             <button
               type="button"
               onClick={() => setSearch('')}
               aria-label="Clear search"
-              className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1 text-muted hover:bg-surface-muted hover:text-fg"
             >
               <X className="size-3.5" />
             </button>
@@ -87,7 +91,7 @@ export function FilterBar({ filters, categories, onChange, onClear }: Props) {
             aria-label="Filter by priority"
             value={filters.priority}
             onChange={(event) => onChange({ priority: event.target.value as TaskPriority | '' })}
-            className="h-10 rounded-xl border border-slate-200 bg-white px-2.5 pr-8 text-sm text-slate-700 shadow-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none"
+            className={selectClass}
           >
             <option value="">Any priority</option>
             <option value="HIGH">High</option>
@@ -99,7 +103,7 @@ export function FilterBar({ filters, categories, onChange, onClear }: Props) {
             aria-label="Filter by category"
             value={filters.categoryId}
             onChange={(event) => onChange({ categoryId: event.target.value })}
-            className="h-10 max-w-36 rounded-xl border border-slate-200 bg-white px-2.5 pr-8 text-sm text-slate-700 shadow-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none md:hidden"
+            className={cn(selectClass, 'max-w-36 md:hidden')}
           >
             <option value="">All categories</option>
             {categories.map((category) => (
@@ -116,7 +120,7 @@ export function FilterBar({ filters, categories, onChange, onClear }: Props) {
               const option = sortOptions.find((item) => item.value === event.target.value)
               if (option) onChange({ sort: option.sort, direction: option.direction })
             }}
-            className="h-10 rounded-xl border border-slate-200 bg-white px-2.5 pr-8 text-sm text-slate-700 shadow-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none"
+            className={selectClass}
           >
             {sortOptions.map((option) => (
               <option key={option.value} value={option.value}>
@@ -136,8 +140,8 @@ export function FilterBar({ filters, categories, onChange, onClear }: Props) {
             className={cn(
               'rounded-full px-3 py-1 text-xs font-medium transition-colors',
               filters.status === option.value
-                ? 'bg-slate-900 text-white'
-                : 'bg-white text-slate-600 ring-1 ring-slate-200 ring-inset hover:bg-slate-100',
+                ? 'bg-fg text-canvas'
+                : 'bg-surface text-muted ring-1 ring-line ring-inset hover:bg-surface-muted hover:text-fg',
             )}
           >
             {option.label}
@@ -151,7 +155,7 @@ export function FilterBar({ filters, categories, onChange, onClear }: Props) {
               setSearch('')
               onClear()
             }}
-            className="ml-1 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+            className="ml-1 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-muted hover:bg-surface-muted hover:text-fg"
           >
             <X className="size-3" />
             Clear filters

@@ -152,6 +152,23 @@ OTHER=$(echo "$BODY" | j '["token"]')
 CODE=$(curl -s -o /tmp/smoke-body -w '%{http_code}' "$BASE/tasks/$T1" -H "Authorization: Bearer $OTHER")
 check "cannot read another user's task" 404 "$CODE"
 
+# --- stats ---
+req GET /stats
+check "stats" 200 "$CODE"
+check "stats total" 1 "$(echo "$BODY" | j '["total"]')"
+check "stats open" 1 "$(echo "$BODY" | j '["open"]')"
+check "stats overdue" 1 "$(echo "$BODY" | j '["overdue"]')"
+check "stats status split" 1 "$(echo "$BODY" | j '["byStatus"]["PENDING"]')"
+check "stats priority split" 1 "$(echo "$BODY" | j '["byPriority"]["HIGH"]')"
+check "stats trend points (14d)" 14 "$(echo "$BODY" | j '["trend"].__len__()')"
+check "stats category includes Errands (1)" 1 "$(echo "$BODY" | python3 -c 'import json,sys; d=json.load(sys.stdin); print([c["count"] for c in d["byCategory"] if c["name"]=="Errands"][0])')"
+
+req GET "/stats?days=30"
+check "stats trend points (30d)" 30 "$(echo "$BODY" | j '["trend"].__len__()')"
+
+req GET "/stats?days=9999"
+check "stats window clamped" 90 "$(echo "$BODY" | j '["trend"].__len__()')"
+
 echo
 echo "passed=$pass failed=$fail"
 [ "$fail" -eq 0 ]

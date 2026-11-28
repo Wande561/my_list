@@ -32,26 +32,25 @@ export function Modal({ open, title, description, onClose, children, footer, cla
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 backdrop-blur-sm sm:items-center sm:p-6">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-6">
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
         className={cn(
-          'flex w-full max-w-lg flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl',
-          'max-h-[92vh]',
+          'flex max-h-[92vh] w-full max-w-lg flex-col rounded-t-2xl bg-surface shadow-xl ring-1 ring-line sm:rounded-2xl',
           className,
         )}
       >
-        <header className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
+        <header className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-            {description && <p className="mt-0.5 text-sm text-slate-500">{description}</p>}
+            <h2 className="text-base font-semibold text-fg">{title}</h2>
+            {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-lg p-1.5 text-muted transition-colors hover:bg-surface-muted hover:text-fg"
             aria-label="Close dialog"
           >
             <X className="size-4" />
@@ -61,7 +60,7 @@ export function Modal({ open, title, description, onClose, children, footer, cla
         <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
 
         {footer && (
-          <footer className="flex items-center justify-end gap-2 border-t border-slate-100 px-6 py-4">
+          <footer className="flex items-center justify-end gap-2 border-t border-line px-6 py-4">
             {footer}
           </footer>
         )}
