@@ -54,7 +54,7 @@ export function TaskDetailDrawer({ task, onClose, onEdit, onDelete, onToggle }: 
   return (
     <div className="fixed inset-0 z-40">
       <div
-        className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm"
+        className="animate-fade absolute inset-0 bg-slate-950/50 backdrop-blur-sm"
         onClick={onClose}
         aria-hidden
       />
@@ -63,7 +63,7 @@ export function TaskDetailDrawer({ task, onClose, onEdit, onDelete, onToggle }: 
         role="dialog"
         aria-modal="true"
         aria-label={task.title}
-        className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-surface shadow-2xl ring-1 ring-line sm:rounded-l-3xl"
+        className="animate-drawer absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-surface shadow-2xl ring-1 ring-line sm:rounded-l-3xl"
       >
         <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
           <span

@@ -4,9 +4,13 @@ A personal to-do app for work and life: tasks with categories, priorities, due d
 
 ![Workspace in dark mode](docs/screenshots/tasks-dark.png)
 
-| Light theme | Dashboard | Mobile |
+| Tasks (light) | Dashboard | Task form |
 |---|---|---|
-| ![Tasks light](docs/screenshots/tasks-light.png) | ![Dashboard dark](docs/screenshots/dashboard-dark.png) | ![Tasks mobile](docs/screenshots/tasks-mobile.png) |
+| ![Tasks light](docs/screenshots/tasks-light.png) | ![Dashboard dark](docs/screenshots/dashboard-dark.png) | ![Task form](docs/screenshots/task-form.png) |
+
+| Mobile task form |
+|---|
+| ![Task form mobile](docs/screenshots/task-form-mobile.png) |
 
 ## Stack
 
@@ -132,7 +136,11 @@ A light theme uses the same tokens.
 - **Dashboard** - open / completed-today / overdue / due-today counts, a 7, 14 or 30 day created-vs-completed chart,
   status split with completion rate, per-category bars, and an "up next" list.
 - **Task details** - click a task title to open a side panel with notes, metadata and actions.
-- **Shortcuts** - `n` new task, `/` focus search, `Esc` close panels.
+- **Task form** - segmented status/priority controls, a custom dropdown for categories and a
+  calendar popover for due dates. All popovers are portaled, so they never clip inside the modal.
+- **Dropdowns** - every select is a custom listbox with keyboard support (arrows, Home/End,
+  Enter, Esc), colour dots and a check on the current value.
+- **Shortcuts** - `n` new task, `/` focus search, `Esc` close panels (closes the popover first, then the modal).
 - **Categories** - add, rename, recolour and delete straight from the sidebar.
 - **URL state** - search, filters, sort and page live in the query string, so refresh and back/forward keep the view.
 

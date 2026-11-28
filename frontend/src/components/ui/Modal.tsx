@@ -32,13 +32,13 @@ export function Modal({ open, title, description, onClose, children, footer, cla
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-6">
+    <div className="animate-fade fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-sm sm:items-center sm:p-6">
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
         className={cn(
-          'flex max-h-[92vh] w-full max-w-lg flex-col rounded-t-3xl bg-surface shadow-xl ring-1 ring-line sm:rounded-3xl',
+          'animate-panel flex max-h-[92vh] w-full max-w-lg flex-col rounded-t-3xl bg-surface shadow-xl ring-1 ring-line sm:rounded-3xl',
           className,
         )}
       >

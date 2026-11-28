@@ -36,7 +36,7 @@ export function TaskRow({ task, busy, onOpen, onToggle, onEdit, onDelete }: Prop
   const status = statusStyles[task.status]
 
   return (
-    <li className="group relative flex h-full flex-col rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-brand-500/40">
+    <li className="group relative flex h-full flex-col rounded-2xl border border-line bg-surface p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-500/40 hover:shadow-lg hover:shadow-black/5 dark:hover:shadow-black/30">
       <div className="flex items-start gap-3">
         <button
           type="button"

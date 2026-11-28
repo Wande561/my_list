@@ -26,6 +26,16 @@ Build in vertical slices: each phase leaves something demoable.
   uncategorised, overdue/due-today/completed-today, and a `generate_series` daily trend.
 - Dashboard route is lazy-loaded so Recharts stays out of the main bundle.
 
+## UI system (refinement)
+
+- `Dropdown`, `DatePicker` and `SegmentedControl` replace every native `<select>` and date input.
+- Popovers are portaled to `document.body` with fixed positioning, flip when space runs out and
+  follow scroll/resize, so they never clip inside the modal or drawer.
+- `Esc` is capture-phase: it closes the popover first and only then the modal behind it.
+- Keyboard: arrows, Home/End, Enter/Space, Tab and Esc on dropdowns; arrows/PageUp/PageDown/Enter
+  on the calendar.
+- Dark-first palette with an orange accent; light mode keeps the same tokens with fixed contrast.
+
 ## Conventions
 
 - DTOs at the boundary, entities never serialised.
@@ -35,6 +45,7 @@ Build in vertical slices: each phase leaves something demoable.
 - Client data goes through TanStack Query; no ad-hoc `useEffect` fetching.
 - Sort/filter state lives in the URL so views are shareable and back/forward works.
 - Colours come from semantic tokens, never raw slate values, so theming stays in one place.
+- No native `<select>` or `<input type="date">`; use `Dropdown` / `DatePicker` so popovers match the theme.
 
 ## Phase 6 candidates
 
