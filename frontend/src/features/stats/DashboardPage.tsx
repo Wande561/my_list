@@ -19,6 +19,7 @@ import {
 import {
   AlertTriangle,
   ArrowRight,
+  ArrowUpRight,
   CalendarClock,
   CheckCircle2,
   ListTodo,
@@ -31,9 +32,9 @@ import { fetchTasks } from '../tasks/api'
 import { PRIORITY_LABELS, type TaskStatus } from '../tasks/types'
 
 const STATUS_COLORS: Record<TaskStatus, string> = {
-  PENDING: '#94a3b8',
-  IN_PROGRESS: '#3b82f6',
-  COMPLETED: '#10b981',
+  PENDING: '#52525b',
+  IN_PROGRESS: '#f97316',
+  COMPLETED: '#34d399',
 }
 
 const STATUS_NAMES: Record<TaskStatus, string> = {
@@ -50,7 +51,7 @@ const tooltipStyle = {
   borderRadius: 12,
   color: 'var(--fg)',
   fontSize: 12,
-  boxShadow: '0 10px 25px -10px rgb(0 0 0 / 0.25)',
+  boxShadow: '0 18px 40px -18px rgb(0 0 0 / 0.6)',
 }
 
 function StatCard({
@@ -68,29 +69,29 @@ function StatCard({
 }) {
   const tones = {
     default: 'bg-brand-soft text-brand-soft-fg',
-    danger: 'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-300',
-    success: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300',
-    warning: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300',
+    danger: 'bg-red-500/10 text-red-600 dark:text-red-400',
+    success: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+    warning: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
   }
 
   return (
-    <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
-      <div className="flex items-start justify-between">
-        <p className="text-xs font-medium tracking-wide text-muted uppercase">{label}</p>
-        <span className={cn('flex size-8 items-center justify-center rounded-lg', tones[tone])}>
+    <div className="rounded-2xl border border-line bg-surface p-5">
+      <div className="flex items-center justify-between">
+        <p className="text-[10px] font-semibold tracking-[0.18em] text-muted uppercase">{label}</p>
+        <span className={cn('flex size-8 items-center justify-center rounded-full', tones[tone])}>
           <Icon className="size-4" />
         </span>
       </div>
-      <p className="mt-3 text-3xl font-semibold tracking-tight text-fg tabular-nums">{value}</p>
-      <p className="mt-1 text-xs text-muted">{hint}</p>
+      <p className="mt-3 text-4xl font-semibold tracking-tight text-fg tabular-nums">{value}</p>
+      <p className="mt-1.5 text-xs text-muted">{hint}</p>
     </div>
   )
 }
 
 function Card({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
   return (
-    <section className={cn('rounded-2xl border border-line bg-surface p-5 shadow-sm', className)}>
-      <h2 className="text-sm font-semibold text-fg">{title}</h2>
+    <section className={cn('rounded-2xl border border-line bg-surface p-5', className)}>
+      <h2 className="text-[10px] font-semibold tracking-[0.18em] text-muted uppercase">{title}</h2>
       <div className="mt-4">{children}</div>
     </section>
   )
@@ -116,9 +117,9 @@ export function DashboardPage() {
 
   if (stats.isPending) {
     return (
-      <div className="mx-auto w-full max-w-5xl px-5 py-8 lg:px-8">
-        <div className="h-8 w-40 animate-pulse rounded-lg bg-surface-muted" />
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mx-auto w-full max-w-6xl px-5 py-8 lg:px-8">
+        <div className="h-9 w-52 animate-pulse rounded-full bg-surface-muted" />
+        <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[0, 1, 2, 3].map((card) => (
             <div key={card} className="h-32 animate-pulse rounded-2xl border border-line bg-surface" />
           ))}
@@ -129,8 +130,8 @@ export function DashboardPage() {
 
   if (stats.isError || !stats.data) {
     return (
-      <div className="mx-auto w-full max-w-5xl px-5 py-8 lg:px-8">
-        <p className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
+      <div className="mx-auto w-full max-w-6xl px-5 py-8 lg:px-8">
+        <p className="rounded-2xl border border-red-500/30 bg-red-500/10 p-5 text-sm text-red-700 dark:text-red-300">
           Could not load your dashboard.
         </p>
       </div>
@@ -143,34 +144,35 @@ export function DashboardPage() {
     value: data.byStatus[status],
     color: STATUS_COLORS[status],
   }))
-  const completionRate =
-    data.total === 0 ? 0 : Math.round((data.completed / data.total) * 100)
+  const completionRate = data.total === 0 ? 0 : Math.round((data.completed / data.total) * 100)
   const nextTasks = (upcoming.data?.content ?? [])
     .filter((task) => task.status !== 'COMPLETED')
     .slice(0, 5)
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-5 py-6 lg:px-8">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+    <div className="mx-auto w-full max-w-6xl px-5 py-6 lg:px-8">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-fg">Dashboard</h1>
-          <p className="mt-0.5 text-sm text-muted">
+          <h1 className="text-2xl font-semibold tracking-[0.16em] uppercase text-fg sm:text-3xl">
+            Dashboard
+          </h1>
+          <p className="mt-1 text-sm text-muted">
             {data.open === 0
               ? 'Nothing open — enjoy the quiet.'
               : `${data.open} open ${data.open === 1 ? 'task' : 'tasks'} across your list.`}
           </p>
         </div>
 
-        <div className="flex items-center gap-1 rounded-lg border border-line bg-surface p-0.5 text-xs shadow-sm">
+        <div className="flex items-center gap-1 rounded-full border border-line bg-surface p-1 text-xs">
           {RANGES.map((range) => (
             <button
               key={range}
               type="button"
               onClick={() => setDays(range)}
               className={cn(
-                'rounded-md px-2.5 py-1 font-medium transition-colors',
+                'rounded-full px-3 py-1.5 font-semibold transition-colors',
                 days === range
-                  ? 'bg-fg text-canvas'
+                  ? 'bg-brand-soft text-brand-soft-fg'
                   : 'text-muted hover:bg-surface-muted hover:text-fg',
               )}
             >
@@ -180,7 +182,7 @@ export function DashboardPage() {
         </div>
       </header>
 
-      <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Open"
           value={data.open}
@@ -210,17 +212,17 @@ export function DashboardPage() {
         />
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+      <div className="mt-3 grid gap-3 lg:grid-cols-3">
         <Card title={`Activity — last ${days} days`} className="lg:col-span-2">
           <ResponsiveContainer width="100%" height={240}>
             <AreaChart data={data.trend} margin={{ top: 4, right: 4, left: -18, bottom: 0 }}>
               <defs>
                 <linearGradient id="createdFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#818cf8" stopOpacity={0.28} />
-                  <stop offset="100%" stopColor="#818cf8" stopOpacity={0} />
+                  <stop offset="0%" stopColor="#f97316" stopOpacity={0.35} />
+                  <stop offset="100%" stopColor="#f97316" stopOpacity={0} />
                 </linearGradient>
                 <linearGradient id="completedFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#34d399" stopOpacity={0.28} />
+                  <stop offset="0%" stopColor="#34d399" stopOpacity={0.3} />
                   <stop offset="100%" stopColor="#34d399" stopOpacity={0} />
                 </linearGradient>
               </defs>
@@ -248,7 +250,7 @@ export function DashboardPage() {
                 type="monotone"
                 dataKey="created"
                 name="Created"
-                stroke="#818cf8"
+                stroke="#f97316"
                 strokeWidth={2}
                 fill="url(#createdFill)"
               />
@@ -265,7 +267,7 @@ export function DashboardPage() {
 
           <div className="mt-2 flex items-center gap-4 text-xs text-muted">
             <span className="inline-flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-indigo-400" /> Created
+              <span className="size-2 rounded-full bg-brand-500" /> Created
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="size-2 rounded-full bg-emerald-400" /> Completed
@@ -286,7 +288,7 @@ export function DashboardPage() {
                     nameKey="name"
                     innerRadius={58}
                     outerRadius={82}
-                    paddingAngle={2}
+                    paddingAngle={3}
                     strokeWidth={0}
                   >
                     {statusData.map((entry) => (
@@ -297,8 +299,8 @@ export function DashboardPage() {
                 </PieChart>
               </ResponsiveContainer>
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-2xl font-semibold text-fg tabular-nums">{completionRate}%</span>
-                <span className="text-[11px] text-muted">complete</span>
+                <span className="text-3xl font-semibold text-fg tabular-nums">{completionRate}%</span>
+                <span className="text-[10px] tracking-[0.14em] text-muted uppercase">complete</span>
               </div>
 
               <ul className="mt-2 space-y-1.5">
@@ -311,7 +313,7 @@ export function DashboardPage() {
                       />
                       {entry.name}
                     </span>
-                    <span className="font-medium text-fg tabular-nums">{entry.value}</span>
+                    <span className="font-semibold text-fg tabular-nums">{entry.value}</span>
                   </li>
                 ))}
               </ul>
@@ -320,15 +322,12 @@ export function DashboardPage() {
         </Card>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-3 grid gap-3 lg:grid-cols-2">
         <Card title="By category">
           {data.byCategory.length === 0 ? (
             <p className="py-12 text-center text-sm text-muted">No tasks yet</p>
           ) : (
-            <ResponsiveContainer
-              width="100%"
-              height={Math.max(140, data.byCategory.length * 40)}
-            >
+            <ResponsiveContainer width="100%" height={Math.max(140, data.byCategory.length * 40)}>
               <BarChart
                 data={data.byCategory}
                 layout="vertical"
@@ -350,7 +349,7 @@ export function DashboardPage() {
                   tickLine={false}
                 />
                 <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'var(--surface-muted)' }} />
-                <Bar dataKey="count" name="Tasks" radius={[0, 4, 4, 0]} barSize={16}>
+                <Bar dataKey="count" name="Tasks" radius={[0, 6, 6, 0]} barSize={16}>
                   {data.byCategory.map((category) => (
                     <Cell key={category.id ?? 'none'} fill={category.color} />
                   ))}
@@ -369,7 +368,7 @@ export function DashboardPage() {
                 <li key={task.id}>
                   <Link
                     to="/"
-                    className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:opacity-80"
+                    className="group flex items-center justify-between gap-3 py-2.5"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-fg">{task.title}</p>
@@ -378,16 +377,27 @@ export function DashboardPage() {
                         <span className="text-muted/50">·</span>
                         <span
                           className={cn(
-                            isOverdue(task.dueDate, task.status) && 'font-medium text-red-600 dark:text-red-400',
+                            isOverdue(task.dueDate, task.status) &&
+                              'font-medium text-red-600 dark:text-red-400',
                           )}
                         >
                           {task.dueDate ? formatDueDate(task.dueDate) : 'No due date'}
                         </span>
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-md bg-surface-muted px-1.5 py-0.5 text-[11px] font-medium text-muted">
-                      {PRIORITY_LABELS[task.priority]}
-                    </span>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span
+                        className={cn(
+                          'rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset',
+                          task.priority === 'HIGH'
+                            ? 'bg-brand-soft text-brand-soft-fg ring-brand-500/25'
+                            : 'bg-surface-muted text-muted ring-line',
+                        )}
+                      >
+                        {PRIORITY_LABELS[task.priority]}
+                      </span>
+                      <ArrowUpRight className="size-3.5 text-muted opacity-0 transition-opacity group-hover:opacity-100" />
+                    </div>
                   </Link>
                 </li>
               ))}
@@ -396,7 +406,7 @@ export function DashboardPage() {
 
           <Link
             to="/"
-            className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300"
+            className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300"
           >
             View all tasks <ArrowRight className="size-3" />
           </Link>

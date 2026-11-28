@@ -2,11 +2,11 @@
 
 A personal to-do app for work and life: tasks with categories, priorities, due dates and statuses, plus search, filtering, sorting and a productivity dashboard.
 
-![Dashboard in dark mode](docs/screenshots/dashboard-dark.png)
+![Workspace in dark mode](docs/screenshots/tasks-dark.png)
 
-| Tasks | Dashboard |
-|---|---|
-| ![Tasks light](docs/screenshots/tasks-light.png) | ![Dashboard light](docs/screenshots/dashboard-light.png) |
+| Light theme | Dashboard | Mobile |
+|---|---|---|
+| ![Tasks light](docs/screenshots/tasks-light.png) | ![Dashboard dark](docs/screenshots/dashboard-dark.png) | ![Tasks mobile](docs/screenshots/tasks-mobile.png) |
 
 ## Stack
 
@@ -125,7 +125,10 @@ plus `fieldErrors` for validation failures.
 
 ## Interface
 
-- **Themes** - light, dark, or follow the system. The choice is stored and applied before first paint (no flash).
+The UI is dark-first, with a near-black canvas, floating panels, rounded task cards and an orange accent.
+A light theme uses the same tokens.
+
+- **Themes** - dark (default), light, or follow the system. The choice is stored and applied before first paint (no flash).
 - **Dashboard** - open / completed-today / overdue / due-today counts, a 7, 14 or 30 day created-vs-completed chart,
   status split with completion rate, per-category bars, and an "up next" list.
 - **Task details** - click a task title to open a side panel with notes, metadata and actions.

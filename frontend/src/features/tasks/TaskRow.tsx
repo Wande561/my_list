@@ -1,12 +1,24 @@
-import { AlertCircle, CalendarDays, Check, Pencil, Trash2 } from 'lucide-react'
+import { ArrowUpRight, CalendarDays, Check, Pencil, Trash2 } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { formatDueDate, isOverdue } from '../../lib/date'
-import { PRIORITY_LABELS, type Task, type TaskPriority } from './types'
+import { PRIORITY_LABELS, type Task, type TaskPriority, type TaskStatus } from './types'
 
 const priorityStyles: Record<TaskPriority, string> = {
-  HIGH: 'bg-red-50 text-red-700 ring-red-600/15 dark:bg-red-500/10 dark:text-red-300',
-  MEDIUM: 'bg-amber-50 text-amber-700 ring-amber-600/15 dark:bg-amber-500/10 dark:text-amber-300',
+  HIGH: 'bg-brand-soft text-brand-soft-fg ring-brand-500/25',
+  MEDIUM: 'bg-amber-400/10 text-amber-700 ring-amber-500/25 dark:text-amber-300',
   LOW: 'bg-surface-muted text-muted ring-line',
+}
+
+const statusStyles: Record<TaskStatus, { dot: string; text: string }> = {
+  PENDING: { dot: 'bg-muted/70', text: 'text-muted' },
+  IN_PROGRESS: { dot: 'bg-brand-500', text: 'text-brand-soft-fg' },
+  COMPLETED: { dot: 'bg-emerald-500', text: 'text-emerald-600 dark:text-emerald-300' },
+}
+
+const statusLabels: Record<TaskStatus, string> = {
+  PENDING: 'Pending',
+  IN_PROGRESS: 'In progress',
+  COMPLETED: 'Completed',
 }
 
 type Props = {
@@ -21,113 +33,114 @@ type Props = {
 export function TaskRow({ task, busy, onOpen, onToggle, onEdit, onDelete }: Props) {
   const completed = task.status === 'COMPLETED'
   const overdue = isOverdue(task.dueDate, task.status)
+  const status = statusStyles[task.status]
 
   return (
-    <li className="group flex gap-3 rounded-xl border border-line bg-surface p-4 shadow-sm transition-colors hover:border-brand-300/70 dark:hover:border-brand-500/40">
-      <button
-        type="button"
-        onClick={() => onToggle(task)}
-        disabled={busy}
-        aria-label={completed ? `Mark "${task.title}" as pending` : `Complete "${task.title}"`}
-        aria-pressed={completed}
-        className={cn(
-          'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors disabled:opacity-50',
-          completed
-            ? 'border-emerald-500 bg-emerald-500 text-white'
-            : 'border-line bg-surface hover:border-brand-500 hover:bg-brand-soft',
-        )}
-      >
-        {completed && <Check className="size-3" strokeWidth={3} />}
-      </button>
+    <li className="group relative flex h-full flex-col rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-brand-500/40">
+      <div className="flex items-start gap-3">
+        <button
+          type="button"
+          onClick={() => onToggle(task)}
+          disabled={busy}
+          aria-label={completed ? `Mark "${task.title}" as pending` : `Complete "${task.title}"`}
+          aria-pressed={completed}
+          className={cn(
+            'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors disabled:opacity-50',
+            completed
+              ? 'border-emerald-500 bg-emerald-500 text-white'
+              : 'border-line bg-surface hover:border-brand-500 hover:bg-brand-soft',
+          )}
+        >
+          {completed && <Check className="size-3" strokeWidth={3} />}
+        </button>
 
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => onOpen(task)}
-            className="min-w-0 text-left"
-            aria-label={`Open details for "${task.title}"`}
-          >
-            <p
-              className={cn(
-                'text-sm font-medium break-words text-fg',
-                completed && 'text-muted line-through',
-              )}
-            >
-              {task.title}
-            </p>
-          </button>
-
-          <div className="flex shrink-0 gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-            <button
-              type="button"
-              onClick={() => onEdit(task)}
-              aria-label={`Edit "${task.title}"`}
-              className="rounded-md p-1.5 text-muted hover:bg-surface-muted hover:text-fg"
-            >
-              <Pencil className="size-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onDelete(task)}
-              aria-label={`Delete "${task.title}"`}
-              className="rounded-md p-1.5 text-muted hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10 dark:hover:text-red-400"
-            >
-              <Trash2 className="size-3.5" />
-            </button>
-          </div>
-        </div>
-
-        {task.description && (
-          <p
+        <button
+          type="button"
+          onClick={() => onOpen(task)}
+          className="min-w-0 flex-1 text-left"
+          aria-label={`Open details for "${task.title}"`}
+        >
+          <h3
             className={cn(
-              'mt-1 line-clamp-2 text-sm whitespace-pre-line text-muted',
-              completed && 'text-muted/70',
+              'text-sm leading-snug font-semibold break-words text-fg',
+              completed && 'text-muted line-through',
             )}
           >
-            {task.description}
-          </p>
+            {task.title}
+          </h3>
+          {task.description && (
+            <p className="mt-1 line-clamp-2 text-xs leading-relaxed whitespace-pre-line text-muted">
+              {task.description}
+            </p>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onOpen(task)}
+          aria-label={`Expand "${task.title}"`}
+          className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line text-muted transition-colors hover:border-brand-500/50 hover:bg-brand-soft hover:text-brand-soft-fg"
+        >
+          <ArrowUpRight className="size-4" />
+        </button>
+      </div>
+
+      <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3">
+        <span
+          className={cn(
+            'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset',
+            priorityStyles[task.priority],
+          )}
+        >
+          {PRIORITY_LABELS[task.priority]}
+        </span>
+
+        {task.categoryName && (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-muted">
+            <span
+              className="size-1.5 rounded-full"
+              style={{ backgroundColor: task.categoryColor ?? '#9ca3af' }}
+            />
+            {task.categoryName}
+          </span>
         )}
 
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+        {task.dueDate && (
           <span
             className={cn(
-              'inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset',
-              priorityStyles[task.priority],
+              'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium',
+              overdue ? 'bg-red-500/10 text-red-600 dark:text-red-300' : 'text-muted',
             )}
           >
-            {PRIORITY_LABELS[task.priority]}
+            <CalendarDays className="size-3" />
+            {formatDueDate(task.dueDate)}
           </span>
+        )}
+      </div>
 
-          {task.categoryName && (
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-surface-muted px-1.5 py-0.5 text-[11px] font-medium text-muted ring-1 ring-line ring-inset">
-              <span
-                className="size-1.5 rounded-full"
-                style={{ backgroundColor: task.categoryColor ?? '#94a3b8' }}
-              />
-              {task.categoryName}
-            </span>
-          )}
+      <div className="mt-3 flex items-center justify-between border-t border-line pt-3">
+        <span className={cn('inline-flex items-center gap-1.5 text-[11px] font-medium', status.text)}>
+          <span className={cn('size-1.5 rounded-full', status.dot)} />
+          {statusLabels[task.status]}
+        </span>
 
-          {task.status === 'IN_PROGRESS' && (
-            <span className="inline-flex items-center rounded-md bg-blue-50 px-1.5 py-0.5 text-[11px] font-medium text-blue-700 ring-1 ring-blue-600/15 ring-inset dark:bg-blue-500/10 dark:text-blue-300">
-              In progress
-            </span>
-          )}
-
-          {task.dueDate && (
-            <span
-              className={cn(
-                'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium',
-                overdue
-                  ? 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300'
-                  : 'text-muted',
-              )}
-            >
-              {overdue ? <AlertCircle className="size-3" /> : <CalendarDays className="size-3" />}
-              {formatDueDate(task.dueDate)}
-            </span>
-          )}
+        <div className="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+          <button
+            type="button"
+            onClick={() => onEdit(task)}
+            aria-label={`Edit "${task.title}"`}
+            className="flex size-7 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-muted hover:text-fg"
+          >
+            <Pencil className="size-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onDelete(task)}
+            aria-label={`Delete "${task.title}"`}
+            className="flex size-7 items-center justify-center rounded-full text-muted transition-colors hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400"
+          >
+            <Trash2 className="size-3.5" />
+          </button>
         </div>
       </div>
     </li>

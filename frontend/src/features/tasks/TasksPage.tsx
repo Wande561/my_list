@@ -136,36 +136,34 @@ export function TasksPage() {
 
   return (
     <div className="flex min-h-full flex-col">
-      <header className="sticky top-0 z-10 border-b border-line bg-surface/80 px-5 py-4 backdrop-blur lg:px-8">
-        <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-fg">
+      <header className="sticky top-0 z-10 bg-canvas/85 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-5 pt-6 pb-4 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <h1 className="flex min-w-0 items-center gap-2.5 text-2xl font-semibold tracking-[0.16em] uppercase text-fg sm:text-3xl">
               {activeCategory && (
                 <span
                   className="size-2.5 shrink-0 rounded-full"
                   style={{ backgroundColor: activeCategory.color }}
                 />
               )}
-              <span className="truncate">{activeCategory?.name ?? 'All tasks'}</span>
+              <span className="truncate">{activeCategory?.name ?? 'Workspace'}</span>
             </h1>
-            <p className="mt-0.5 text-xs text-muted">
-              {tasks.data
-                ? `${tasks.data.totalElements} ${tasks.data.totalElements === 1 ? 'task' : 'tasks'}`
-                : 'Loading…'}
-            </p>
+            <span className="rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-muted ring-1 ring-line tabular-nums">
+              {tasks.data?.totalElements ?? 0}
+            </span>
           </div>
 
           <Button onClick={openCreate} title="New task (n)">
             <Plus className="size-4" />
             New task
-            <kbd className="ml-1 hidden rounded border border-white/25 px-1 text-[10px] font-normal text-white/80 sm:inline">
+            <kbd className="ml-1 hidden rounded-full border border-current/30 px-1.5 text-[10px] font-medium opacity-70 sm:inline">
               n
             </kbd>
           </Button>
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-4xl flex-1 px-5 py-5 lg:px-8">
+      <div className="mx-auto w-full max-w-6xl flex-1 px-5 pb-8 lg:px-8">
         <FilterBar
           filters={filters}
           categories={categories.data ?? []}
@@ -175,11 +173,11 @@ export function TasksPage() {
 
         <div className="mt-5">
           {tasks.isPending && (
-            <div className="space-y-2">
-              {[0, 1, 2].map((row) => (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {[0, 1, 2, 3, 4, 5].map((row) => (
                 <div
                   key={row}
-                  className="h-[86px] animate-pulse rounded-xl border border-line bg-surface"
+                  className="h-40 animate-pulse rounded-2xl border border-line bg-surface"
                 />
               ))}
             </div>
@@ -236,7 +234,7 @@ export function TasksPage() {
 
           {tasks.data && tasks.data.content.length > 0 && (
             <>
-              <ul className="space-y-2">
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {tasks.data.content.map((task) => (
                   <TaskRow
                     key={task.id}
@@ -248,6 +246,17 @@ export function TasksPage() {
                     onDelete={onDelete}
                   />
                 ))}
+
+                <li>
+                  <button
+                    type="button"
+                    onClick={openCreate}
+                    className="flex h-full min-h-40 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-line text-muted transition-colors hover:border-brand-500/50 hover:bg-brand-soft/40 hover:text-brand-soft-fg"
+                  >
+                    <Plus className="size-5" />
+                    <span className="text-xs font-medium">Add task</span>
+                  </button>
+                </li>
               </ul>
 
               {totalPages > 1 && (

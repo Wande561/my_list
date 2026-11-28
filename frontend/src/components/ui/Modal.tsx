@@ -38,7 +38,7 @@ export function Modal({ open, title, description, onClose, children, footer, cla
         aria-modal="true"
         aria-label={title}
         className={cn(
-          'flex max-h-[92vh] w-full max-w-lg flex-col rounded-t-2xl bg-surface shadow-xl ring-1 ring-line sm:rounded-2xl',
+          'flex max-h-[92vh] w-full max-w-lg flex-col rounded-t-3xl bg-surface shadow-xl ring-1 ring-line sm:rounded-3xl',
           className,
         )}
       >
