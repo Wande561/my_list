@@ -56,9 +56,9 @@ public class SecurityConfig {
 
 	@Bean
 	CorsConfigurationSource corsConfigurationSource(
-			@Value("${app.cors.allowed-origins}") List<String> allowedOrigins) {
+			@Value("${app.cors.allowed-origin-patterns}") List<String> allowedOriginPatterns) {
 		CorsConfiguration config = new CorsConfiguration();
-		config.setAllowedOrigins(allowedOrigins);
+		config.setAllowedOriginPatterns(allowedOriginPatterns);
 		config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 		config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
 		config.setMaxAge(3600L);

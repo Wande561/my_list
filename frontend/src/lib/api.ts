@@ -44,6 +44,17 @@ export function storeUser(user: unknown) {
 
 type RequestOptions = Omit<RequestInit, 'body'> & { json?: unknown }
 
+/** Friendly text for responses that are not JSON (proxy errors, HTML error pages). */
+function nonJsonMessage(status: number): string {
+  if (status === 502 || status === 503 || status === 504) {
+    return 'The API is not responding. Is the backend running on port 8080?'
+  }
+  if (status === 404) {
+    return 'The API route was not found. Is the backend running and is the /api proxy configured?'
+  }
+  return `Unexpected response from the server (${status}). The API may be unreachable.`
+}
+
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { json, headers, ...rest } = options
   const token = getToken()
@@ -67,8 +78,20 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     return undefined as T
   }
 
+  const contentType = response.headers.get('content-type') ?? ''
   const text = await response.text()
-  const data = text ? (JSON.parse(text) as unknown) : null
+
+  let data: unknown = null
+  if (text) {
+    if (!contentType.includes('json')) {
+      throw new ApiError(response.ok ? 500 : response.status, nonJsonMessage(response.status))
+    }
+    try {
+      data = JSON.parse(text)
+    } catch {
+      throw new ApiError(response.status, nonJsonMessage(response.status))
+    }
+  }
 
   if (!response.ok) {
     const body = data as { message?: string; fieldErrors?: FieldErrors } | null

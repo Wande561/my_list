@@ -67,7 +67,10 @@ Backend (port 8080):
 cd backend && ./mvnw spring-boot:run
 ```
 
-Frontend (port 5173, proxies `/api` to the backend):
+Frontend (port 5173, proxies `/api` to the backend). If 5173 is busy, Vite picks the
+next free port, or pass one explicitly: `npm run dev -- --port 5174`. In dev the
+backend accepts any localhost origin (`app.cors.allowed-origin-patterns`), so the
+port can change freely:
 
 ```bash
 cd frontend && npm install && npm run dev
