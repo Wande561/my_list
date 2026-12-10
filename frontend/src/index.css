@@ -24,6 +24,12 @@
   --color-muted: var(--muted);
   --color-brand-soft: var(--brand-soft);
   --color-brand-soft-fg: var(--brand-soft-fg);
+
+  /* Warm dashboard palette (used by the dashboard cards). */
+  --color-card-warm: var(--card-warm);
+  --color-line-warm: var(--line-warm);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
 }
 
 :root {
@@ -35,6 +41,10 @@
   --muted: #6b6f76;
   --brand-soft: #fff1e6;
   --brand-soft-fg: #c2540a;
+  --card-warm: #ffffff;
+  --line-warm: #ece3d8;
+  --gold: #a16207;
+  --gold-soft: #fdf3e3;
   color-scheme: light;
 }
 
@@ -47,6 +57,10 @@
   --muted: #9a9ea6;
   --brand-soft: rgb(249 115 22 / 0.14);
   --brand-soft-fg: #fdba74;
+  --card-warm: #17140f;
+  --line-warm: #2b251e;
+  --gold: #e5a54b;
+  --gold-soft: rgb(229 165 75 / 0.16);
   color-scheme: dark;
 }
 

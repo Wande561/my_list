@@ -23,6 +23,7 @@ import {
   CalendarClock,
   CheckCircle2,
   ListTodo,
+  TrendingUp,
   type LucideIcon,
 } from 'lucide-react'
 import { cn } from '../../lib/cn'
@@ -32,8 +33,8 @@ import { fetchTasks } from '../tasks/api'
 import { PRIORITY_LABELS, type TaskStatus } from '../tasks/types'
 
 const STATUS_COLORS: Record<TaskStatus, string> = {
-  PENDING: '#52525b',
-  IN_PROGRESS: '#f97316',
+  PENDING: '#5a544e',
+  IN_PROGRESS: '#e5a54b',
   COMPLETED: '#34d399',
 }
 
@@ -45,53 +46,99 @@ const STATUS_NAMES: Record<TaskStatus, string> = {
 
 const RANGES = [7, 14, 30]
 
+const GOLD = '#e5a54b'
+const MINT = '#34d399'
+
 const tooltipStyle = {
-  backgroundColor: 'var(--surface)',
-  border: '1px solid var(--line)',
+  backgroundColor: 'var(--card-warm)',
+  border: '1px solid var(--line-warm)',
   borderRadius: 12,
   color: 'var(--fg)',
   fontSize: 12,
   boxShadow: '0 18px 40px -18px rgb(0 0 0 / 0.6)',
 }
 
-function StatCard({
+function StatGroup({
+  icon: Icon,
   label,
   value,
-  hint,
-  icon: Icon,
-  tone = 'default',
 }: {
+  icon: LucideIcon
   label: string
   value: number
-  hint: string
-  icon: LucideIcon
-  tone?: 'default' | 'danger' | 'success' | 'warning'
 }) {
-  const tones = {
-    default: 'bg-brand-soft text-brand-soft-fg',
-    danger: 'bg-red-500/10 text-red-600 dark:text-red-400',
-    success: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-    warning: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  }
-
   return (
-    <div className="rounded-2xl border border-line bg-surface p-4 xl:p-5">
-      <div className="flex items-center justify-between">
-        <p className="text-[10px] font-semibold tracking-[0.18em] text-muted uppercase">{label}</p>
-        <span className={cn('flex size-8 items-center justify-center rounded-full', tones[tone])}>
-          <Icon className="size-4" />
-        </span>
+    <div className="flex min-w-0 items-center gap-3">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gold-soft text-gold sm:size-11">
+        <Icon className="size-4.5 sm:size-5" />
+      </span>
+      <div className="min-w-0">
+        <p className="truncate text-[11px] text-muted sm:text-xs">{label}</p>
+        <p className="text-xl font-semibold tracking-tight text-fg tabular-nums sm:text-2xl">
+          {value}
+        </p>
       </div>
-      <p className="mt-3 text-4xl font-semibold tracking-tight text-fg tabular-nums">{value}</p>
-      <p className="mt-1.5 text-xs text-muted">{hint}</p>
     </div>
   )
 }
 
-function Card({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
+function SummaryCard({
+  children,
+  footerIcon: FooterIcon,
+  footerTitle,
+  footerSubtitle,
+  to,
+  cta,
+}: {
+  children: ReactNode
+  footerIcon: LucideIcon
+  footerTitle: string
+  footerSubtitle: string
+  to: string
+  cta: string
+}) {
   return (
-    <section className={cn('rounded-2xl border border-line bg-surface p-5', className)}>
-      <h2 className="text-[10px] font-semibold tracking-[0.18em] text-muted uppercase">{title}</h2>
+    <section className="overflow-hidden rounded-2xl border border-line-warm bg-card-warm">
+      <div className="grid grid-cols-2 gap-4 p-4 sm:gap-6 sm:p-5">{children}</div>
+      <div className="flex items-center justify-between gap-4 border-t border-line-warm px-4 py-4 sm:px-5">
+        <div className="flex min-w-0 items-start gap-2.5">
+          <FooterIcon className="mt-0.5 size-4 shrink-0 text-gold" />
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-fg">{footerTitle}</p>
+            <p className="mt-0.5 truncate text-xs text-muted">{footerSubtitle}</p>
+          </div>
+        </div>
+        <Link
+          to={to}
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line-warm px-4 text-xs font-semibold text-fg transition-colors hover:border-gold/40 hover:text-gold"
+        >
+          {cta}
+          <ArrowRight className="size-3.5" />
+        </Link>
+      </div>
+    </section>
+  )
+}
+
+function Panel({
+  title,
+  action,
+  children,
+  className,
+}: {
+  title: string
+  action?: ReactNode
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <section
+      className={cn('rounded-2xl border border-line-warm bg-card-warm p-5', className)}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-xs font-medium text-muted">{title}</h2>
+        {action}
+      </div>
       <div className="mt-4">{children}</div>
     </section>
   )
@@ -117,11 +164,14 @@ export function DashboardPage() {
 
   if (stats.isPending) {
     return (
-      <div className="mx-auto w-full max-w-6xl px-5 py-8 lg:px-8">
+      <div className="mx-auto w-full max-w-6xl px-5 py-6 lg:px-8">
         <div className="h-9 w-52 animate-pulse rounded-full bg-surface-muted" />
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {[0, 1, 2, 3].map((card) => (
-            <div key={card} className="h-32 animate-pulse rounded-2xl border border-line bg-surface" />
+        <div className="mt-6 grid gap-3 lg:grid-cols-2">
+          {[0, 1].map((card) => (
+            <div
+              key={card}
+              className="h-44 animate-pulse rounded-2xl border border-line-warm bg-card-warm"
+            />
           ))}
         </div>
       </div>
@@ -131,7 +181,7 @@ export function DashboardPage() {
   if (stats.isError || !stats.data) {
     return (
       <div className="mx-auto w-full max-w-6xl px-5 py-8 lg:px-8">
-        <p className="rounded-2xl border border-red-500/30 bg-red-500/10 p-5 text-sm text-red-700 dark:text-red-300">
+        <p className="rounded-2xl border border-red-500/30 bg-red-500/10 p-5 text-sm text-red-300">
           Could not load your dashboard.
         </p>
       </div>
@@ -149,6 +199,25 @@ export function DashboardPage() {
     .filter((task) => task.status !== 'COMPLETED')
     .slice(0, 5)
 
+  const openNudge =
+    data.open === 0
+      ? { title: 'All clear.', subtitle: 'Nothing open — add a task when you are ready.' }
+      : {
+          title: 'Keep the momentum.',
+          subtitle: `${data.byStatus.PENDING} pending · ${data.byStatus.IN_PROGRESS} in progress.`,
+        }
+
+  const riskNudge =
+    data.overdue > 0
+      ? {
+          title: 'A few things slipped.',
+          subtitle: `${data.overdue} past due · ${data.dueToday} due today.`,
+        }
+      : {
+          title: 'On schedule.',
+          subtitle: data.dueToday > 0 ? `${data.dueToday} due today.` : 'Nothing overdue.',
+        }
+
   return (
     <div className="mx-auto w-full max-w-6xl px-5 py-6 lg:px-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
@@ -163,7 +232,7 @@ export function DashboardPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-1 rounded-full border border-line bg-surface p-1 text-xs">
+        <div className="flex items-center gap-1 rounded-full border border-line-warm bg-card-warm p-1 text-xs">
           {RANGES.map((range) => (
             <button
               key={range}
@@ -172,7 +241,7 @@ export function DashboardPage() {
               className={cn(
                 'rounded-full px-3 py-1.5 font-semibold transition-colors',
                 days === range
-                  ? 'bg-brand-soft text-brand-soft-fg'
+                  ? 'bg-gold-soft text-gold'
                   : 'text-muted hover:bg-surface-muted hover:text-fg',
               )}
             >
@@ -182,51 +251,58 @@ export function DashboardPage() {
         </div>
       </header>
 
-      <div className="mt-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <StatCard
-          label="Open"
-          value={data.open}
-          hint={`${data.byStatus.PENDING} pending · ${data.byStatus.IN_PROGRESS} in progress`}
-          icon={ListTodo}
-        />
-        <StatCard
-          label="Completed today"
-          value={data.completedToday}
-          hint={`${data.completed} completed all time`}
-          icon={CheckCircle2}
-          tone="success"
-        />
-        <StatCard
-          label="Overdue"
-          value={data.overdue}
-          hint={data.overdue === 0 ? 'All caught up' : 'Past due and still open'}
-          icon={AlertTriangle}
-          tone={data.overdue > 0 ? 'danger' : 'default'}
-        />
-        <StatCard
-          label="Due today"
-          value={data.dueToday}
-          hint="Due before midnight"
-          icon={CalendarClock}
-          tone={data.dueToday > 0 ? 'warning' : 'default'}
-        />
+      <div className="mt-5 grid gap-3 lg:grid-cols-2">
+        <SummaryCard
+          footerIcon={TrendingUp}
+          footerTitle={openNudge.title}
+          footerSubtitle={openNudge.subtitle}
+          to="/"
+          cta="Tasks"
+        >
+          <StatGroup icon={ListTodo} label="Open tasks" value={data.open} />
+          <StatGroup icon={CheckCircle2} label="Completed today" value={data.completedToday} />
+        </SummaryCard>
+
+        <SummaryCard
+          footerIcon={AlertTriangle}
+          footerTitle={riskNudge.title}
+          footerSubtitle={riskNudge.subtitle}
+          to="/?status=PENDING"
+          cta="Review"
+        >
+          <StatGroup icon={AlertTriangle} label="Overdue" value={data.overdue} />
+          <StatGroup icon={CalendarClock} label="Due today" value={data.dueToday} />
+        </SummaryCard>
       </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-3">
-        <Card title={`Activity — last ${days} days`} className="lg:col-span-2">
+        <Panel
+          title={`Activity — last ${days} days`}
+          className="lg:col-span-2"
+          action={
+            <div className="flex items-center gap-3 text-[11px] text-muted">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="size-2 rounded-full" style={{ backgroundColor: GOLD }} /> Created
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="size-2 rounded-full" style={{ backgroundColor: MINT }} /> Completed
+              </span>
+            </div>
+          }
+        >
           <ResponsiveContainer width="100%" height={240}>
             <AreaChart data={data.trend} margin={{ top: 4, right: 4, left: -18, bottom: 0 }}>
               <defs>
                 <linearGradient id="createdFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#f97316" stopOpacity={0.35} />
-                  <stop offset="100%" stopColor="#f97316" stopOpacity={0} />
+                  <stop offset="0%" stopColor={GOLD} stopOpacity={0.32} />
+                  <stop offset="100%" stopColor={GOLD} stopOpacity={0} />
                 </linearGradient>
                 <linearGradient id="completedFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#34d399" stopOpacity={0.3} />
-                  <stop offset="100%" stopColor="#34d399" stopOpacity={0} />
+                  <stop offset="0%" stopColor={MINT} stopOpacity={0.28} />
+                  <stop offset="100%" stopColor={MINT} stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--line-warm)" vertical={false} />
               <XAxis
                 dataKey="date"
                 tickFormatter={(value: string) => format(parseISO(value), 'd MMM')}
@@ -250,7 +326,7 @@ export function DashboardPage() {
                 type="monotone"
                 dataKey="created"
                 name="Created"
-                stroke="#f97316"
+                stroke={GOLD}
                 strokeWidth={2}
                 fill="url(#createdFill)"
               />
@@ -258,24 +334,15 @@ export function DashboardPage() {
                 type="monotone"
                 dataKey="completed"
                 name="Completed"
-                stroke="#34d399"
+                stroke={MINT}
                 strokeWidth={2}
                 fill="url(#completedFill)"
               />
             </AreaChart>
           </ResponsiveContainer>
+        </Panel>
 
-          <div className="mt-2 flex items-center gap-4 text-xs text-muted">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-brand-500" /> Created
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-emerald-400" /> Completed
-            </span>
-          </div>
-        </Card>
-
-        <Card title="Status split">
+        <Panel title="Status split">
           {data.total === 0 ? (
             <p className="py-16 text-center text-sm text-muted">No tasks yet</p>
           ) : (
@@ -319,11 +386,11 @@ export function DashboardPage() {
               </ul>
             </div>
           )}
-        </Card>
+        </Panel>
       </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
-        <Card title="By category">
+        <Panel title="By category">
           {data.byCategory.length === 0 ? (
             <p className="py-12 text-center text-sm text-muted">No tasks yet</p>
           ) : (
@@ -348,7 +415,7 @@ export function DashboardPage() {
                   axisLine={false}
                   tickLine={false}
                 />
-                <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'var(--surface-muted)' }} />
+                <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'var(--line-warm)' }} />
                 <Bar dataKey="count" name="Tasks" radius={[0, 6, 6, 0]} barSize={16}>
                   {data.byCategory.map((category) => (
                     <Cell key={category.id ?? 'none'} fill={category.color} />
@@ -357,19 +424,26 @@ export function DashboardPage() {
               </BarChart>
             </ResponsiveContainer>
           )}
-        </Card>
+        </Panel>
 
-        <Card title="Up next">
+        <Panel
+          title="Up next"
+          action={
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-gold hover:opacity-80"
+            >
+              View all <ArrowRight className="size-3" />
+            </Link>
+          }
+        >
           {nextTasks.length === 0 ? (
             <p className="py-12 text-center text-sm text-muted">Nothing scheduled</p>
           ) : (
-            <ul className="divide-y divide-line">
+            <ul className="divide-y divide-line-warm">
               {nextTasks.map((task) => (
                 <li key={task.id}>
-                  <Link
-                    to="/"
-                    className="group flex items-center justify-between gap-3 py-2.5"
-                  >
+                  <Link to="/" className="group flex items-center justify-between gap-3 py-2.5">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-fg">{task.title}</p>
                       <p className="mt-0.5 flex items-center gap-2 text-xs text-muted">
@@ -390,7 +464,7 @@ export function DashboardPage() {
                         className={cn(
                           'rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset',
                           task.priority === 'HIGH'
-                            ? 'bg-brand-soft text-brand-soft-fg ring-brand-500/25'
+                            ? 'bg-gold-soft text-gold ring-gold/25'
                             : 'bg-surface-muted text-muted ring-line',
                         )}
                       >
@@ -403,14 +477,7 @@ export function DashboardPage() {
               ))}
             </ul>
           )}
-
-          <Link
-            to="/"
-            className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300"
-          >
-            View all tasks <ArrowRight className="size-3" />
-          </Link>
-        </Card>
+        </Panel>
       </div>
     </div>
   )

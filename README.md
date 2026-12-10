@@ -136,8 +136,9 @@ The UI is dark-first, with a near-black canvas, floating panels, rounded task ca
 A light theme uses the same tokens.
 
 - **Themes** - dark (default), light, or follow the system. The choice is stored and applied before first paint (no flash).
-- **Dashboard** - open / completed-today / overdue / due-today counts, a 7, 14 or 30 day created-vs-completed chart,
-  status split with completion rate, per-category bars, and an "up next" list.
+- **Dashboard** - warm summary cards with amber icon bubbles, label/value stats, a divider and a footer
+  nudge with a Tasks/Review pill; plus a 7, 14 or 30 day created-vs-completed chart, status split with
+  completion rate, per-category bars, and an "up next" list.
 - **Task details** - click a task title to open a side panel with notes, metadata and actions.
 - **Task form** - segmented status/priority controls, a custom dropdown for categories and a
   calendar popover for due dates. All popovers are portaled, so they never clip inside the modal.
