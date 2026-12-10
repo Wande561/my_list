@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { LoginPage } from './features/auth/LoginPage'
 import { RegisterPage } from './features/auth/RegisterPage'
 import { TasksPage } from './features/tasks/TasksPage'
+import { WorkspacePage } from './features/workspace/WorkspacePage'
 import { AppShell } from './layout/AppShell'
 import { ProtectedRoute } from './routes/ProtectedRoute'
 import { FullPageSpinner } from './components/ui/Spinner'
@@ -20,7 +21,8 @@ export default function App() {
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
-          <Route index element={<TasksPage />} />
+          <Route index element={<WorkspacePage />} />
+          <Route path="tasks" element={<TasksPage />} />
           <Route
             path="dashboard"
             element={

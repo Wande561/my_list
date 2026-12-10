@@ -146,7 +146,7 @@ export function TasksPage() {
                   style={{ backgroundColor: activeCategory.color }}
                 />
               )}
-              <span className="truncate">{activeCategory?.name ?? 'Workspace'}</span>
+              <span className="truncate">{activeCategory?.name ?? 'Tasks'}</span>
             </h1>
             <span className="rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-muted ring-1 ring-line tabular-nums">
               {tasks.data?.totalElements ?? 0}

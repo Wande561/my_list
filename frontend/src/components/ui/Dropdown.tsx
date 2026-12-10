@@ -21,6 +21,7 @@ type Props<T extends string> = {
   className?: string
   triggerClassName?: string
   menuWidth?: number
+  tone?: 'default' | 'warm'
 }
 
 export function Dropdown<T extends string>({
@@ -34,6 +35,7 @@ export function Dropdown<T extends string>({
   className,
   triggerClassName,
   menuWidth,
+  tone = 'default',
 }: Props<T>) {
   const { open, position, triggerRef, panelRef, openPanel, closePanel } = useFloatingPanel()
   const [activeIndex, setActiveIndex] = useState(0)
@@ -117,7 +119,8 @@ export function Dropdown<T extends string>({
         aria-controls={open ? listId : undefined}
         aria-label={label}
         className={cn(
-          'flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 text-left text-sm text-fg transition-colors',
+          'flex h-10 w-full items-center justify-between gap-2 rounded-xl border px-3 text-left text-sm text-fg transition-colors',
+          tone === 'warm' ? 'border-line-warm bg-card-warm' : 'border-line bg-surface',
           'hover:border-brand-500/40 focus-visible:border-brand-500 focus-visible:ring-2 focus-visible:ring-brand-500/20 focus-visible:outline-none',
           'disabled:cursor-not-allowed disabled:opacity-60',
           open && 'border-brand-500/60 ring-2 ring-brand-500/15',
@@ -154,7 +157,8 @@ export function Dropdown<T extends string>({
             data-floating-panel="open"
             style={{ top: position.top, left: position.left, width: position.width }}
             className={cn(
-              'animate-pop fixed z-[80] max-h-72 overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-2xl shadow-black/10 dark:shadow-black/50',
+              'animate-pop fixed z-[80] max-h-72 overflow-y-auto rounded-xl border p-1 shadow-2xl shadow-black/10 dark:shadow-black/50',
+              tone === 'warm' ? 'border-line-warm bg-card-warm' : 'border-line bg-surface',
               position.placement === 'top' ? 'origin-bottom' : 'origin-top',
             )}
           >

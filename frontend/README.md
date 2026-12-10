@@ -16,8 +16,9 @@ src/
 ├── components/ui/       Button, Field/Input/Select/Textarea, Modal, Spinner
 ├── features/
 │   ├── auth/            AuthProvider, login + register pages
-│   ├── tasks/           API, list page, row, form dialog, filter bar, detail drawer
-│   ├── categories/      API + sidebar (add / rename / recolour / delete)
+│   ├── workspace/       Workspace home: greeting, list cards, Today/Upcoming
+│   ├── tasks/           API, full task list, row, form dialog, detail drawer
+│   ├── categories/      API + sidebar (nav, add / rename / recolour / delete, user menu)
 │   ├── stats/           dashboard API + lazy-loaded dashboard page
 │   └── theme/           ThemeProvider (light/dark/system) + theme menu
 ├── layout/AppShell.tsx  sticky sidebar + content shell

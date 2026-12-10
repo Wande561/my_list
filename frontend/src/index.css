@@ -49,12 +49,12 @@
 }
 
 .dark {
-  --canvas: #080809;
-  --surface: #141517;
-  --surface-muted: #1d1f22;
-  --line: #26282c;
-  --fg: #f4f4f5;
-  --muted: #9a9ea6;
+  --canvas: #0a0908;
+  --surface: #14120f;
+  --surface-muted: #1d1a16;
+  --line: #2a251f;
+  --fg: #f3f0ea;
+  --muted: #9e978d;
   --brand-soft: rgb(249 115 22 / 0.14);
   --brand-soft-fg: #fdba74;
   --card-warm: #17140f;

@@ -1,7 +1,7 @@
 import { api } from '../../lib/api'
 import type { PageResponse, Task, TaskFilters, TaskPayload, TaskStatus } from './types'
 
-export function fetchTasks(filters: TaskFilters): Promise<PageResponse<Task>> {
+export function fetchTasks(filters: TaskFilters, size = 20): Promise<PageResponse<Task>> {
   const params = new URLSearchParams()
   if (filters.search) params.set('search', filters.search)
   if (filters.status) params.set('status', filters.status)
@@ -10,7 +10,7 @@ export function fetchTasks(filters: TaskFilters): Promise<PageResponse<Task>> {
   params.set('sort', filters.sort)
   params.set('direction', filters.direction)
   params.set('page', String(filters.page))
-  params.set('size', '20')
+  params.set('size', String(size))
 
   return api<PageResponse<Task>>(`/tasks?${params.toString()}`)
 }

@@ -2,15 +2,15 @@
 
 A personal to-do app for work and life: tasks with categories, priorities, due dates and statuses, plus search, filtering, sorting and a productivity dashboard.
 
-![Workspace in dark mode](docs/screenshots/tasks-dark.png)
+![Workspace in dark mode](docs/screenshots/workspace-dark.png)
 
-| Tasks (light) | Dashboard | Task form |
+| Workspace (light) | Tasks | Dashboard |
 |---|---|---|
-| ![Tasks light](docs/screenshots/tasks-light.png) | ![Dashboard dark](docs/screenshots/dashboard-dark.png) | ![Task form](docs/screenshots/task-form.png) |
+| ![Workspace light](docs/screenshots/workspace-light.png) | ![Tasks](docs/screenshots/tasks-dark.png) | ![Dashboard](docs/screenshots/dashboard-dark.png) |
 
-| Mobile task form |
+| Workspace on mobile |
 |---|
-| ![Task form mobile](docs/screenshots/task-form-mobile.png) |
+| ![Workspace mobile](docs/screenshots/workspace-mobile.png) |
 
 ## Stack
 
@@ -132,21 +132,22 @@ plus `fieldErrors` for validation failures.
 
 ## Interface
 
-The UI is dark-first, with a near-black canvas, floating panels, rounded task cards and an orange accent.
+The UI is dark-first, with a warm near-black canvas, floating panels, rounded cards and an orange/gold accent.
 A light theme uses the same tokens.
 
-- **Themes** - dark (default), light, or follow the system. The choice is stored and applied before first paint (no flash).
-- **Dashboard** - warm summary cards with amber icon bubbles, label/value stats, a divider and a footer
-  nudge with a Tasks/Review pill; plus a 7, 14 or 30 day created-vs-completed chart, status split with
-  completion rate, per-category bars, and an "up next" list.
-- **Task details** - click a task title to open a side panel with notes, metadata and actions.
+- **Workspace** (home) - time-based greeting, a card per list with open task counts and quick-complete
+  checkboxes, a dashed "Add list" card, and Today / Upcoming sections split by a divider.
+- **Tasks** - the full list: search, status/priority/category filters, sorting, pagination, task drawer.
 - **Task form** - segmented status/priority controls, a custom dropdown for categories and a
   calendar popover for due dates. All popovers are portaled, so they never clip inside the modal.
 - **Dropdowns** - every select is a custom listbox with keyboard support (arrows, Home/End,
   Enter, Esc), colour dots and a check on the current value.
+- **Dashboard** - warm summary cards with amber icon bubbles, label/value stats, a divider and a footer
+  nudge with a Tasks/Review pill; plus a 7, 14 or 30 day created-vs-completed chart, status split with
+  completion rate, per-category bars, and an "up next" list.
 - **Shortcuts** - `n` new task, `/` focus search, `Esc` close panels (closes the popover first, then the modal).
-- **Categories** - add, rename, recolour and delete straight from the sidebar.
-- **URL state** - search, filters, sort and page live in the query string, so refresh and back/forward keep the view.
+- **Categories** - add, rename, recolour and delete straight from the sidebar or the workspace.
+- **URL state** - on the Tasks page search, filters, sort and page live in the query string.
 
 ## Security notes
 
