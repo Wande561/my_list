@@ -27,6 +27,10 @@ export function changeTaskStatus(id: string, status: TaskStatus): Promise<Task> 
   return api<Task>(`/tasks/${id}/status`, { method: 'PATCH', json: { status } })
 }
 
+export function reorderTasks(orderedIds: string[]): Promise<void> {
+  return api<void>('/tasks/order', { method: 'PATCH', json: { orderedIds } })
+}
+
 export function deleteTask(id: string): Promise<void> {
   return api<void>(`/tasks/${id}`, { method: 'DELETE' })
 }

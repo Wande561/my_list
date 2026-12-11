@@ -19,6 +19,7 @@ type Props = {
   task?: Task
   categories: Category[]
   defaultCategoryId?: string
+  defaultDueDate?: string
   pending: boolean
   error: string | null
   onClose: () => void
@@ -41,6 +42,7 @@ export function TaskFormDialog({
   task,
   categories,
   defaultCategoryId,
+  defaultDueDate,
   pending,
   error,
   onClose,
@@ -50,7 +52,7 @@ export function TaskFormDialog({
   const [description, setDescription] = useState(task?.description ?? '')
   const [status, setStatus] = useState<TaskStatus>(task?.status ?? 'PENDING')
   const [priority, setPriority] = useState<TaskPriority>(task?.priority ?? 'MEDIUM')
-  const [dueDate, setDueDate] = useState(task?.dueDate ?? '')
+  const [dueDate, setDueDate] = useState(task?.dueDate ?? defaultDueDate ?? '')
   const [categoryId, setCategoryId] = useState(task?.categoryId ?? defaultCategoryId ?? '')
 
   const isEdit = Boolean(task)

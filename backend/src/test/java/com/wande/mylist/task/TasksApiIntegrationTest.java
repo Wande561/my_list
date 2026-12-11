@@ -231,6 +231,54 @@ class TasksApiIntegrationTest extends IntegrationTestSupport {
 	}
 
 	@Test
+	void reordersTasksAndSortsByPosition() throws Exception {
+		String token = register("order@example.com");
+		String first = createTask(token, """
+				{"title":"First"}
+				""");
+		String second = createTask(token, """
+				{"title":"Second"}
+				""");
+		String third = createTask(token, """
+				{"title":"Third"}
+				""");
+
+		mockMvc.perform(patch("/api/tasks/order")
+						.header("Authorization", "Bearer " + token)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"orderedIds":["%s","%s","%s"]}
+								""".formatted(third, first, second)))
+				.andExpect(status().isNoContent());
+
+		mockMvc.perform(get("/api/tasks")
+						.param("sort", "position")
+						.param("direction", "asc")
+						.header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content[0].title").value("Third"))
+				.andExpect(jsonPath("$.content[1].title").value("First"))
+				.andExpect(jsonPath("$.content[2].title").value("Second"));
+	}
+
+	@Test
+	void rejectsReorderingAnotherUsersTask() throws Exception {
+		String alice = register("order-alice@example.com");
+		String bob = register("order-bob@example.com");
+		String id = createTask(alice, """
+				{"title":"Alice only"}
+				""");
+
+		mockMvc.perform(patch("/api/tasks/order")
+						.header("Authorization", "Bearer " + bob)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"orderedIds":["%s"]}
+								""".formatted(id)))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
 	void categoryCrudAndMembership() throws Exception {
 		String token = register("lists@example.com");
 

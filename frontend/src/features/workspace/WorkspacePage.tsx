@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
-import { ArrowRight, CalendarDays, Check, Folder, Inbox, Plus, Search } from 'lucide-react'
+import { ArrowRight, CalendarDays, Check, Folder, Inbox, Plus, Search, Zap } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '../../lib/cn'
 import { errorMessage } from '../../lib/api'
@@ -14,7 +14,9 @@ import { useAuth } from '../auth/AuthProvider'
 import { createCategory, fetchCategories } from '../categories/api'
 import { PALETTE } from '../categories/palette'
 import { fetchTasks, changeTaskStatus, createTask, updateTask } from '../tasks/api'
+import { PRIORITY_LABELS } from '../tasks/types'
 import { TaskFormDialog } from '../tasks/TaskFormDialog'
+import { parseQuickAdd } from '../../lib/quickAdd'
 import type { Task, TaskPayload, TaskPriority, TaskStatus } from '../tasks/types'
 
 const STATUS_FILTERS: { value: 'ALL' | TaskStatus; label: string }[] = [
@@ -93,6 +95,7 @@ export function WorkspacePage() {
   const [addingList, setAddingList] = useState(false)
   const [listName, setListName] = useState('')
   const [listColor, setListColor] = useState(PALETTE[0])
+  const [quickAdd, setQuickAdd] = useState('')
 
   const tasksQuery = useQuery({
     queryKey: ['tasks', 'workspace'],
@@ -134,6 +137,16 @@ export function WorkspacePage() {
       setEditingTask(undefined)
       toast.success(input.id ? 'Task updated' : 'Task created')
     },
+  })
+
+  const quickCreate = useMutation({
+    mutationFn: (payload: TaskPayload) => createTask(payload),
+    onSuccess: () => {
+      invalidate()
+      setQuickAdd('')
+      toast.success('Task added')
+    },
+    onError: (error) => toast.error(errorMessage(error)),
   })
 
   const createList = useMutation({
@@ -191,6 +204,31 @@ export function WorkspacePage() {
 
   const uncategorised = visible.filter((task) => !task.categoryId)
 
+  const parsedQuickAdd = parseQuickAdd(quickAdd, categories)
+  const quickPreview = [
+    parsedQuickAdd.dueDate ? format(parseISO(parsedQuickAdd.dueDate), 'd MMM') : null,
+    parsedQuickAdd.priority ? PRIORITY_LABELS[parsedQuickAdd.priority] : null,
+    parsedQuickAdd.categoryId
+      ? categories.find((category) => category.id === parsedQuickAdd.categoryId)?.name
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
+  function onQuickAdd(event: FormEvent) {
+    event.preventDefault()
+    if (!parsedQuickAdd.title) return
+
+    quickCreate.mutate({
+      title: parsedQuickAdd.title,
+      description: null,
+      status: 'PENDING',
+      priority: parsedQuickAdd.priority ?? 'MEDIUM',
+      dueDate: parsedQuickAdd.dueDate ?? null,
+      categoryId: parsedQuickAdd.categoryId ?? null,
+    })
+  }
+
   const hour = new Date().getHours()
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
   const firstName = user?.displayName.split(' ')[0] ?? 'there'
@@ -242,7 +280,34 @@ export function WorkspacePage() {
         </div>
       </div>
 
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+      <form
+        onSubmit={onQuickAdd}
+        className="mt-6 flex items-center gap-2 rounded-2xl border border-line bg-surface px-3 py-2 transition-colors focus-within:border-gold/50"
+      >
+        <Zap className="size-4 shrink-0 text-gold" />
+        <input
+          value={quickAdd}
+          onChange={(event) => setQuickAdd(event.target.value)}
+          placeholder="Quick add — Pay rent tomorrow !high #Personal"
+          aria-label="Quick add task"
+          maxLength={200}
+          className="h-8 min-w-0 flex-1 bg-transparent text-sm text-fg placeholder:text-muted/60 focus:outline-none"
+        />
+        {quickPreview && (
+          <span className="hidden shrink-0 text-[11px] font-medium text-gold sm:inline">
+            {quickPreview}
+          </span>
+        )}
+        <button
+          type="submit"
+          disabled={!parsedQuickAdd.title || quickCreate.isPending}
+          className="h-8 shrink-0 rounded-full bg-gold px-3 text-xs font-semibold text-canvas transition-opacity hover:opacity-90 disabled:opacity-40"
+        >
+          Add
+        </button>
+      </form>
+
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-1 rounded-full border border-line bg-surface/60 p-1">
           {STATUS_FILTERS.map((option) => (
             <button

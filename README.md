@@ -84,7 +84,7 @@ Checks:
 ```bash
 curl localhost:8080/api/health          # {"status":"ok","database":"up",...}
 scripts/api-smoke.sh                    # 55 curl-level API assertions
-cd backend && ./mvnw test               # 21 unit + integration tests (real Postgres)
+cd backend && ./mvnw test               # 29 unit + integration tests (real Postgres)
 cd frontend && npm run build            # typecheck + production build
 cd frontend && npm run lint             # oxlint
 cd frontend && npm run test:e2e         # Playwright: register → task → done → undo, auth error, 404
@@ -185,6 +185,13 @@ A light theme uses the same tokens.
 - **Dashboard** - warm summary cards with amber icon bubbles, label/value stats, a divider and a footer
   nudge with a Tasks/Review pill; plus a 7, 14 or 30 day created-vs-completed chart, status split with
   completion rate, per-category bars, and an "up next" list.
+- **Calendar** - month grid with task chips per day, task dots on mobile, day panel with quick-complete and
+  "Add task" for that date.
+- **Quick add** - one input on the workspace parses `Pay rent tomorrow !high #Personal` into title, due date,
+  priority and list.
+- **Manual order** - choose "Manual order" in the Tasks sort menu and drag the grip handle on a card;
+  the order is persisted server-side (`position`).
+- **PWA** - manifest + service worker make it installable with an offline shell (assets cached, API live).
 - **Shortcuts** - `n` new task, `/` focus search, `Esc` close panels (closes the popover first, then the modal).
 - **Categories** - add, rename, recolour and delete straight from the sidebar or the workspace.
 - **URL state** - on the Tasks page search, filters, sort and page live in the query string.
@@ -194,8 +201,36 @@ A light theme uses the same tokens.
 - Passwords are BCrypt-hashed; emails are normalised to lowercase.
 - Every task/category query is scoped by the authenticated user id (a foreign id
   returns 404, not 403, so ids are not enumerable).
-- JWT is stored in `localStorage`. Fine for a local personal tool; if this is ever
-  exposed publicly, move to an httpOnly cookie + refresh tokens.
+- **Access tokens** are short-lived (15 minutes) and kept in memory only.
+- **Refresh tokens** are opaque, hashed in the database, rotated on every use and sent as an
+  `httpOnly`, `SameSite=Lax` cookie scoped to `/api/auth` (30 days). Logout revokes the token.
+- Failed logins are throttled: 5 attempts per email/IP per 15 minutes, then `429`.
+- Set `COOKIE_SECURE=true` and `JWT_SECRET` when serving over HTTPS.
+
+## Deploy (Docker)
+
+```bash
+cp .env.example .env      # set POSTGRES_PASSWORD and JWT_SECRET
+docker compose up -d --build
+```
+
+Open <http://localhost:8081>. The stack is Postgres + Spring API + nginx (SPA + `/api` proxy).
+
+HTTPS with automatic certificates:
+
+```bash
+# .env: DOMAIN=your-domain.example, COOKIE_SECURE=true
+docker compose --profile https up -d
+```
+
+Caddy fronts the web container on 80/443. Backups work with `docker compose exec db pg_dump ...` or
+the `scripts/backup-db.sh` from the host.
+
+## PWA
+
+The production build ships `manifest.webmanifest`, icons and a Workbox service worker with an offline
+shell. Install it from the browser menu ("Install app"). The service worker is disabled in `vite dev`,
+so PWA testing needs `npm run build && npm run preview` (or the Docker image).
 
 ## Roadmap
 

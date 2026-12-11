@@ -1,4 +1,6 @@
-import { ArrowUpRight, CalendarDays, Check, Pencil, Trash2 } from 'lucide-react'
+import { useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { ArrowUpRight, CalendarDays, Check, GripVertical, Pencil, Trash2 } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { formatDueDate, isOverdue } from '../../lib/date'
 import { PRIORITY_LABELS, type Task, type TaskPriority, type TaskStatus } from './types'
@@ -24,19 +26,31 @@ const statusLabels: Record<TaskStatus, string> = {
 type Props = {
   task: Task
   busy?: boolean
+  draggable?: boolean
   onOpen: (task: Task) => void
   onToggle: (task: Task) => void
   onEdit: (task: Task) => void
   onDelete: (task: Task) => void
 }
 
-export function TaskRow({ task, busy, onOpen, onToggle, onEdit, onDelete }: Props) {
+export function TaskRow({ task, busy, draggable, onOpen, onToggle, onEdit, onDelete }: Props) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: task.id,
+    disabled: !draggable,
+  })
   const completed = task.status === 'COMPLETED'
   const overdue = isOverdue(task.dueDate, task.status)
   const status = statusStyles[task.status]
 
   return (
-    <li className="group relative flex h-full flex-col rounded-2xl border border-line bg-surface p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-500/40 hover:shadow-lg hover:shadow-black/5 dark:hover:shadow-black/30">
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={cn(
+        'group relative flex h-full flex-col rounded-2xl border border-line bg-surface p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-500/40 hover:shadow-lg hover:shadow-black/5 dark:hover:shadow-black/30',
+        isDragging && 'z-10 border-gold/50 opacity-60 shadow-xl',
+      )}
+    >
       <div className="flex items-start gap-3">
         <button
           type="button"
@@ -119,10 +133,23 @@ export function TaskRow({ task, busy, onOpen, onToggle, onEdit, onDelete }: Prop
       </div>
 
       <div className="mt-3 flex items-center justify-between border-t border-line pt-3">
-        <span className={cn('inline-flex items-center gap-1.5 text-[11px] font-medium', status.text)}>
-          <span className={cn('size-1.5 rounded-full', status.dot)} />
-          {statusLabels[task.status]}
-        </span>
+        <div className="flex items-center gap-1.5">
+          {draggable && (
+            <button
+              type="button"
+              {...attributes}
+              {...listeners}
+              aria-label={`Reorder "${task.title}"`}
+              className="-ml-1 flex size-6 cursor-grab touch-none items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-muted hover:text-fg active:cursor-grabbing"
+            >
+              <GripVertical className="size-3.5" />
+            </button>
+          )}
+          <span className={cn('inline-flex items-center gap-1.5 text-[11px] font-medium', status.text)}>
+            <span className={cn('size-1.5 rounded-full', status.dot)} />
+            {statusLabels[task.status]}
+          </span>
+        </div>
 
         <div className="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
           <button

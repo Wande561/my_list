@@ -69,3 +69,48 @@ test('renders the 404 page for unknown routes', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Back to workspace' })).toBeVisible()
 })
+
+test('logout clears the session and survives a reload', async ({ page }) => {
+  await registerThroughUi(page, uniqueEmail())
+  await expect(page).toHaveURL(/\/$/)
+
+  // Open the sidebar user menu, then sign out.
+  await page.getByRole('button', { name: /E2E Tester/ }).click()
+  await page.getByRole('button', { name: 'Sign out' }).click()
+
+  await expect(page).toHaveURL(/\/login/)
+  await page.reload()
+  await expect(page).toHaveURL(/\/login/)
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+})
+
+test('quick add parses priority and date', async ({ page }) => {
+  await registerThroughUi(page, uniqueEmail())
+
+  const input = page.getByLabel('Quick add task')
+  await input.fill('E2E quick tomorrow !high')
+  await input.press('Enter')
+
+  await expect(page.getByText('E2E quick', { exact: true }).first()).toBeVisible()
+
+  // The list shows the parsed priority and due date.
+  await page.goto('/tasks')
+  await page.getByLabel('Search tasks').fill('E2E quick')
+  const row = page.locator('li').filter({ hasText: 'E2E quick' })
+  await expect(row).toBeVisible()
+  await expect(row.getByText('High', { exact: true })).toBeVisible()
+  await expect(row.getByText('Tomorrow', { exact: true })).toBeVisible()
+})
+
+test('calendar renders the month and opens a day panel', async ({ page }) => {
+  await registerThroughUi(page, uniqueEmail())
+  await page.goto('/calendar')
+
+  await expect(page.getByRole('heading', { name: 'Calendar' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Today' })).toBeVisible()
+
+  await page.getByRole('button', { name: /^Tasks on/ }).first().click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Add task' })).toBeVisible()
+})

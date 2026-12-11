@@ -1,0 +1,6 @@
+{$DOMAIN} {
+	encode gzip
+
+	# Everything (SPA + /api) is served through the web container.
+	reverse_proxy web:80
+}

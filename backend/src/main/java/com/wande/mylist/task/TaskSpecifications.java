@@ -80,6 +80,7 @@ public final class TaskSpecifications {
 				case "dueDate" -> root.get("dueDate");
 				case "title" -> root.get("title");
 				case "updatedAt" -> root.get("updatedAt");
+				case "position" -> root.get("position");
 				default -> root.get("createdAt");
 			};
 

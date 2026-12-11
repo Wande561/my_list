@@ -54,6 +54,9 @@ public class Task {
 	@Column(name = "due_date")
 	private LocalDate dueDate;
 
+	@Column(nullable = false)
+	private int position;
+
 	@Column(name = "completed_at")
 	private Instant completedAt;
 
@@ -141,6 +144,14 @@ public class Task {
 
 	public LocalDate getDueDate() {
 		return dueDate;
+	}
+
+	public int getPosition() {
+		return position;
+	}
+
+	public void setPosition(int position) {
+		this.position = position;
 	}
 
 	public void setDueDate(LocalDate dueDate) {

@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
-import { ChartColumn, LayoutGrid, ListChecks, LogOut, Target } from 'lucide-react'
+import { CalendarDays, ChartColumn, LayoutGrid, ListChecks, LogOut, Target } from 'lucide-react'
 import { CategorySidebar } from '../features/categories/CategorySidebar'
 import { useAuth } from '../features/auth/AuthProvider'
 import { ThemeToggle } from '../features/theme/ThemeToggle'
@@ -35,6 +35,9 @@ export function AppShell() {
             </NavLink>
             <NavLink to="/tasks" aria-label="Tasks" className={mobileNav}>
               <ListChecks className="size-4" />
+            </NavLink>
+            <NavLink to="/calendar" aria-label="Calendar" className={mobileNav}>
+              <CalendarDays className="size-4" />
             </NavLink>
             <NavLink to="/dashboard" aria-label="Dashboard" className={mobileNav}>
               <ChartColumn className="size-4" />

@@ -25,6 +25,11 @@ public interface TaskRepository extends JpaRepository<Task, UUID>, JpaSpecificat
 
 	long countByUserId(UUID userId);
 
+	@Query("select coalesce(max(t.position), -1) from Task t where t.user.id = :userId")
+	int findMaxPosition(@Param("userId") UUID userId);
+
+	java.util.List<Task> findAllByIdInAndUserId(java.util.Collection<UUID> ids, UUID userId);
+
 	long countByUserIdAndDueDateBeforeAndStatusNot(UUID userId, LocalDate date, TaskStatus status);
 
 	long countByUserIdAndDueDateAndStatusNot(UUID userId, LocalDate date, TaskStatus status);

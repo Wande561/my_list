@@ -31,6 +31,7 @@ const sortOptions: { value: string; label: string; sort: SortField; direction: S
   { value: 'dueDate:asc', label: 'Due date', sort: 'dueDate', direction: 'asc' },
   { value: 'priority:desc', label: 'Priority', sort: 'priority', direction: 'desc' },
   { value: 'title:asc', label: 'Title A–Z', sort: 'title', direction: 'asc' },
+  { value: 'position:asc', label: 'Manual order', sort: 'position', direction: 'asc' },
 ]
 
 const priorityOptions: DropdownOption<TaskPriority | ''>[] = [

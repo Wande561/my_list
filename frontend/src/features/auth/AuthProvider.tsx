@@ -7,7 +7,14 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react'
-import { api, clearSession, getToken, readStoredUser, setToken, storeUser } from '../../lib/api'
+import {
+  api,
+  clearSession,
+  readStoredUser,
+  refreshSession,
+  setAccessToken,
+  storeUser,
+} from '../../lib/api'
 import type { AuthResponse, User } from './types'
 
 type AuthValue = {
@@ -15,33 +22,29 @@ type AuthValue = {
   ready: boolean
   login: (email: string, password: string) => Promise<void>
   register: (displayName: string, email: string, password: string) => Promise<void>
-  logout: () => void
+  logout: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthValue | null>(null)
 
 export function AuthProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<User | null>(() => readStoredUser<User>())
-  const [ready, setReady] = useState(() => !getToken())
+  const [ready, setReady] = useState(false)
 
-  // Validate a stored token once on startup.
+  // Restore the session from the httpOnly refresh cookie on every load.
   useEffect(() => {
-    if (!getToken()) {
-      setReady(true)
-      return
-    }
-
     let cancelled = false
-    api<User>('/auth/me')
-      .then((me) => {
+
+    refreshSession()
+      .then((next) => {
         if (cancelled) return
-        setUser(me)
-        storeUser(me)
-      })
-      .catch(() => {
-        if (cancelled) return
-        clearSession()
-        setUser(null)
+        if (next) {
+          setUser(next)
+          storeUser(next)
+        } else {
+          clearSession()
+          setUser(null)
+        }
       })
       .finally(() => {
         if (!cancelled) setReady(true)
@@ -52,7 +55,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
   }, [])
 
-  // The API client fires this when a token expires or is rejected.
+  // The API client fires this when refresh fails.
   useEffect(() => {
     const onUnauthorized = () => setUser(null)
     window.addEventListener('mylist:unauthorized', onUnauthorized)
@@ -60,7 +63,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [])
 
   const applySession = useCallback((auth: AuthResponse) => {
-    setToken(auth.token)
+    setAccessToken(auth.token)
     storeUser(auth.user)
     setUser(auth.user)
   }, [])
@@ -87,7 +90,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
     [applySession],
   )
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    try {
+      await api<void>('/auth/logout', { method: 'POST' })
+    } catch {
+      // Signing out locally still matters if the API is unreachable.
+    }
     clearSession()
     setUser(null)
   }, [])

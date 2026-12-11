@@ -1,6 +1,5 @@
-import type { FieldErrors } from '../features/auth/types'
+import type { AuthResponse, FieldErrors, User } from '../features/auth/types'
 
-const TOKEN_KEY = 'mylist.token'
 const USER_KEY = 'mylist.user'
 
 export class ApiError extends Error {
@@ -15,16 +14,20 @@ export class ApiError extends Error {
   }
 }
 
-export function getToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY)
+// The access token lives in memory only; the refresh token is an httpOnly cookie.
+let accessToken: string | null = null
+let refreshPromise: Promise<User | null> | null = null
+
+export function getAccessToken(): string | null {
+  return accessToken
 }
 
-export function setToken(token: string) {
-  localStorage.setItem(TOKEN_KEY, token)
+export function setAccessToken(token: string | null) {
+  accessToken = token
 }
 
 export function clearSession() {
-  localStorage.removeItem(TOKEN_KEY)
+  accessToken = null
   localStorage.removeItem(USER_KEY)
 }
 
@@ -42,9 +45,45 @@ export function storeUser(user: unknown) {
   localStorage.setItem(USER_KEY, JSON.stringify(user))
 }
 
-type RequestOptions = Omit<RequestInit, 'body'> & { json?: unknown }
+async function performRefresh(): Promise<User | null> {
+  try {
+    const response = await fetch('/api/auth/refresh', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { Accept: 'application/json' },
+    })
+    if (!response.ok) return null
+    const contentType = response.headers.get('content-type') ?? ''
+    if (!contentType.includes('json')) return null
 
-/** Friendly text for responses that are not JSON (proxy errors, HTML error pages). */
+    const data = (await response.json()) as AuthResponse
+    accessToken = data.token
+    storeUser(data.user)
+    return data.user
+  } catch {
+    return null
+  }
+}
+
+/** Exchanges the refresh cookie for a fresh access token (deduped). */
+export function refreshSession(): Promise<User | null> {
+  if (!refreshPromise) {
+    refreshPromise = performRefresh().finally(() => {
+      refreshPromise = null
+    })
+  }
+  return refreshPromise
+}
+
+function isCredentialEndpoint(path: string) {
+  return (
+    path.startsWith('/auth/login') ||
+    path.startsWith('/auth/register') ||
+    path.startsWith('/auth/refresh') ||
+    path.startsWith('/auth/logout')
+  )
+}
+
 function nonJsonMessage(status: number): string {
   if (status === 502 || status === 503 || status === 504) {
     return 'The API is not responding. Is the backend running on port 8080?'
@@ -55,25 +94,24 @@ function nonJsonMessage(status: number): string {
   return `Unexpected response from the server (${status}). The API may be unreachable.`
 }
 
-export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { json, headers, ...rest } = options
-  const token = getToken()
+type RequestOptions = Omit<RequestInit, 'body'> & { json?: unknown }
 
-  const response = await fetch(`/api${path}`, {
+function send(path: string, options: RequestOptions): Promise<Response> {
+  const { json, headers, ...rest } = options
+
+  return fetch(`/api${path}`, {
     ...rest,
+    credentials: 'include',
     headers: {
       ...(json !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       ...headers,
     },
     body: json !== undefined ? JSON.stringify(json) : undefined,
   })
+}
 
-  if (response.status === 401 && token) {
-    clearSession()
-    window.dispatchEvent(new Event('mylist:unauthorized'))
-  }
-
+async function parse<T>(response: Response): Promise<T> {
   if (response.status === 204) {
     return undefined as T
   }
@@ -103,6 +141,22 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   }
 
   return data as T
+}
+
+export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  let response = await send(path, options)
+
+  if (response.status === 401 && !isCredentialEndpoint(path)) {
+    const user = await refreshSession()
+    if (user) {
+      response = await send(path, options)
+    } else {
+      clearSession()
+      window.dispatchEvent(new Event('mylist:unauthorized'))
+    }
+  }
+
+  return parse<T>(response)
 }
 
 /** Turns an ApiError into a message suitable for a toast or inline alert. */

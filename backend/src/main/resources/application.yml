@@ -45,8 +45,12 @@ app:
   jwt:
     # Dev default only. Set JWT_SECRET (32+ chars) anywhere real.
     secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef0123456789abcdef}
-    expiration: 7d
+    expiration: 15m
     issuer: mylist
+  auth:
+    refresh-token-ttl: 30d
+    # Set COOKIE_SECURE=true when serving over HTTPS.
+    cookie-secure: ${COOKIE_SECURE:false}
 
 logging:
   level:

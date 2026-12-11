@@ -1,13 +1,22 @@
 import { useCallback, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  DndContext,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import { SortableContext, arrayMove, rectSortingStrategy } from '@dnd-kit/sortable'
 import { ClipboardList, Plus, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '../../components/ui/Button'
 import { errorMessage } from '../../lib/api'
 import { useHotkeys } from '../../lib/useHotkeys'
 import { fetchCategories } from '../categories/api'
-import { createTask, changeTaskStatus, deleteTask, fetchTasks, updateTask } from './api'
+import { createTask, changeTaskStatus, deleteTask, fetchTasks, reorderTasks, updateTask } from './api'
 import { FilterBar } from './FilterBar'
 import { TaskDetailDrawer } from './TaskDetailDrawer'
 import { TaskFormDialog } from './TaskFormDialog'
@@ -45,12 +54,19 @@ export function TasksPage() {
     priority: (params.get('priority') ?? '') as TaskPriority | '',
     categoryId: params.get('category') ?? '',
     sort: (params.get('sort') ?? 'createdAt') as SortField,
-    direction: (params.get('direction') ?? 'desc') as SortDirection,
+    direction: (params.get('direction') ??
+      (params.get('sort') === 'position' ? 'asc' : 'desc')) as SortDirection,
     page: Number(params.get('page') ?? '0') || 0,
   }
 
+  const manual = filters.sort === 'position'
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
+
   const categories = useQuery({ queryKey: ['categories'], queryFn: fetchCategories })
-  const tasks = useQuery({ queryKey: ['tasks', filters], queryFn: () => fetchTasks(filters) })
+  const tasks = useQuery({
+    queryKey: ['tasks', filters],
+    queryFn: () => fetchTasks(filters, manual ? 100 : 20),
+  })
 
   const updateFilters = useCallback(
     (patch: Partial<TaskFilters>) => {
@@ -106,6 +122,14 @@ export function TasksPage() {
     onError: (error) => toast.error(errorMessage(error)),
   })
 
+  const reorder = useMutation({
+    mutationFn: (orderedIds: string[]) => reorderTasks(orderedIds),
+    onError: (error) => {
+      invalidateTasks()
+      toast.error(errorMessage(error))
+    },
+  })
+
   const remove = useMutation({
     mutationFn: (task: Task) => deleteTask(task.id),
     onSuccess: (_data, task) => {
@@ -129,6 +153,20 @@ export function TasksPage() {
 
   function onDelete(task: Task) {
     remove.mutate(task)
+  }
+
+  function onDragEnd(event: DragEndEvent) {
+    const { active, over } = event
+    const content = tasks.data?.content
+    if (!manual || !over || active.id === over.id || !content) return
+
+    const from = content.findIndex((task) => task.id === active.id)
+    const to = content.findIndex((task) => task.id === over.id)
+    if (from < 0 || to < 0) return
+
+    const next = arrayMove(content, from, to)
+    queryClient.setQueryData(['tasks', filters], { ...tasks.data!, content: next })
+    reorder.mutate(next.map((task) => task.id))
   }
 
   function openCreate() {
@@ -256,32 +294,46 @@ export function TasksPage() {
 
           {tasks.data && tasks.data.content.length > 0 && (
             <>
-              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {tasks.data.content.map((task) => (
-                  <TaskRow
-                    key={task.id}
-                    task={task}
-                    busy={toggle.isPending && toggle.variables?.id === task.id}
-                    onOpen={setSelected}
-                    onToggle={(value) => toggle.mutate(value)}
-                    onEdit={openEdit}
-                    onDelete={onDelete}
-                  />
-                ))}
+              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+                <SortableContext
+                  items={tasks.data.content.map((task) => task.id)}
+                  strategy={rectSortingStrategy}
+                >
+                  <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {tasks.data.content.map((task) => (
+                      <TaskRow
+                        key={task.id}
+                        task={task}
+                        busy={toggle.isPending && toggle.variables?.id === task.id}
+                        draggable={manual}
+                        onOpen={setSelected}
+                        onToggle={(value) => toggle.mutate(value)}
+                        onEdit={openEdit}
+                        onDelete={onDelete}
+                      />
+                    ))}
 
-                <li>
-                  <button
-                    type="button"
-                    onClick={openCreate}
-                    className="flex h-full min-h-40 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-line text-muted transition-colors hover:border-brand-500/50 hover:bg-brand-soft/40 hover:text-brand-soft-fg"
-                  >
-                    <Plus className="size-5" />
-                    <span className="text-xs font-medium">Add task</span>
-                  </button>
-                </li>
-              </ul>
+                    <li>
+                      <button
+                        type="button"
+                        onClick={openCreate}
+                        className="flex h-full min-h-40 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-line text-muted transition-colors hover:border-brand-500/50 hover:bg-brand-soft/40 hover:text-brand-soft-fg"
+                      >
+                        <Plus className="size-5" />
+                        <span className="text-xs font-medium">Add task</span>
+                      </button>
+                    </li>
+                  </ul>
+                </SortableContext>
+              </DndContext>
 
-              {totalPages > 1 && (
+              {manual && (
+                <p className="mt-3 text-xs text-muted">
+                  Drag the grip handle on a card to set the order. It saves automatically.
+                </p>
+              )}
+
+              {!manual && totalPages > 1 && (
                 <div className="mt-5 flex items-center justify-between text-sm text-muted">
                   <Button
                     variant="secondary"

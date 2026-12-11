@@ -42,7 +42,8 @@ public class SecurityConfig {
 						.accessDeniedHandler(new RestAccessDeniedHandler()))
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers("/api/health", "/actuator/health/**").permitAll()
-						.requestMatchers("/api/auth/register", "/api/auth/login").permitAll()
+						.requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/refresh",
+							"/api/auth/logout").permitAll()
 						.anyRequest().authenticated())
 				.addFilterBefore(new JwtAuthenticationFilter(jwtService, userRepository),
 						UsernamePasswordAuthenticationFilter.class);
@@ -61,6 +62,7 @@ public class SecurityConfig {
 		config.setAllowedOriginPatterns(allowedOriginPatterns);
 		config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 		config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+		config.setAllowCredentials(true);
 		config.setMaxAge(3600L);
 
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

@@ -83,3 +83,17 @@ Build in vertical slices: each phase leaves something demoable.
 - Error boundary with retry/reload, a dedicated 404 route, and undoable deletes instead of a
   blocking confirm dialog.
 - `scripts/backup-db.sh` writes gzipped dumps and prunes older ones (cron in the README).
+
+## Wave 2 - daily driver
+
+- **Auth**: 15-minute access tokens kept in memory, rotating opaque refresh tokens hashed in
+  `refresh_tokens` and sent as an httpOnly/SameSite=Lax cookie, logout revocation, and login
+  throttling (5 failures per email/IP per 15 minutes). 29 backend tests cover the flows.
+- **Deploy**: multi-stage Dockerfiles, nginx SPA + `/api` proxy, Docker Compose for
+  Postgres/API/web, optional Caddy HTTPS profile, `.env.example`, and the backup script.
+- **Calendar**: month grid with per-day task chips (dots on mobile), day panel with quick-complete,
+  and "Add task" prefilled with the selected date.
+- **Quick add**: `!high`, `#Personal`, today/tomorrow/next week/weekday parsing with a live preview.
+- **Manual ordering**: `position` column (V4), `PATCH /api/tasks/order`, `@dnd-kit` sortable card
+  grid, optimistic save with rollback on failure.
+- **PWA**: manifest, maskable icons and a Workbox service worker with an offline app shell.

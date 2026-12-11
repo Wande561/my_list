@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.wande.mylist.common.PageResponse;
 import com.wande.mylist.security.UserPrincipal;
+import com.wande.mylist.task.dto.ReorderTasksRequest;
 import com.wande.mylist.task.dto.TaskRequest;
 import com.wande.mylist.task.dto.TaskResponse;
 import com.wande.mylist.task.dto.TaskStatusRequest;
@@ -62,6 +63,13 @@ public class TaskController {
 	public TaskResponse updateStatus(@AuthenticationPrincipal UserPrincipal principal, @PathVariable UUID id,
 			@Valid @RequestBody TaskStatusRequest request) {
 		return taskService.updateStatus(principal.id(), id, request.status());
+	}
+
+	@PatchMapping("/order")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void reorder(@AuthenticationPrincipal UserPrincipal principal,
+			@Valid @RequestBody ReorderTasksRequest request) {
+		taskService.reorder(principal.id(), request.orderedIds());
 	}
 
 	@DeleteMapping("/{id}")

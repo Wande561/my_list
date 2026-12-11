@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { LoginPage } from './features/auth/LoginPage'
 import { RegisterPage } from './features/auth/RegisterPage'
+import { CalendarPage } from './features/calendar/CalendarPage'
 import { TasksPage } from './features/tasks/TasksPage'
 import { WorkspacePage } from './features/workspace/WorkspacePage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -24,6 +25,7 @@ export default function App() {
         <Route element={<AppShell />}>
           <Route index element={<WorkspacePage />} />
           <Route path="tasks" element={<TasksPage />} />
+          <Route path="calendar" element={<CalendarPage />} />
           <Route
             path="dashboard"
             element={

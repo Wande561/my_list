@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  CalendarDays,
   ChartColumn,
   Check,
   ChevronDown,
@@ -241,6 +242,10 @@ export function CategorySidebar() {
           <NavLink to="/tasks" className={navClass}>
             <ListChecks className="size-4" />
             Tasks
+          </NavLink>
+          <NavLink to="/calendar" className={navClass}>
+            <CalendarDays className="size-4" />
+            Calendar
           </NavLink>
           <NavLink to="/dashboard" className={navClass}>
             <ChartColumn className="size-4" />

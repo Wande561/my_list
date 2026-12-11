@@ -37,6 +37,11 @@ public class GlobalExceptionHandler {
 		return build(HttpStatus.UNAUTHORIZED, ex.getMessage(), request, null);
 	}
 
+	@ExceptionHandler(TooManyRequestsException.class)
+	ResponseEntity<ApiError> handleTooManyRequests(TooManyRequestsException ex, HttpServletRequest request) {
+		return build(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage(), request, null);
+	}
+
 	@ExceptionHandler(MethodArgumentNotValidException.class)
 	ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException ex, HttpServletRequest request) {
 		Map<String, String> fieldErrors = new LinkedHashMap<>();

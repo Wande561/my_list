@@ -23,7 +23,7 @@ import com.wande.mylist.user.UserRepository;
 public class TaskService {
 
 	private static final Set<String> SORTABLE = Set.of("createdAt", "updatedAt", "dueDate", "title", "priority",
-			"status");
+			"status", "position");
 
 	private final TaskRepository taskRepository;
 	private final CategoryRepository categoryRepository;
@@ -40,6 +40,7 @@ public class TaskService {
 	public TaskResponse create(UUID userId, TaskRequest request) {
 		User user = userRepository.getReferenceById(userId);
 		Task task = new Task(user, request.title().trim());
+		task.setPosition(taskRepository.findMaxPosition(userId) + 1);
 		apply(task, request, userId);
 		return TaskResponse.from(taskRepository.save(task));
 	}
@@ -99,6 +100,23 @@ public class TaskService {
 		Task task = requireOwned(userId, taskId);
 		task.setStatus(status);
 		return TaskResponse.from(task);
+	}
+
+	@Transactional
+	public void reorder(UUID userId, java.util.List<UUID> orderedIds) {
+		if (orderedIds.isEmpty()) {
+			return;
+		}
+
+		var tasks = taskRepository.findAllByIdInAndUserId(orderedIds, userId);
+		if (tasks.size() != orderedIds.size()) {
+			throw new NotFoundException("Task not found");
+		}
+
+		var byId = tasks.stream().collect(java.util.stream.Collectors.toMap(Task::getId, task -> task));
+		for (int index = 0; index < orderedIds.size(); index++) {
+			byId.get(orderedIds.get(index)).setPosition(index);
+		}
 	}
 
 	@Transactional

@@ -37,17 +37,27 @@ public abstract class IntegrationTestSupport {
 	}
 
 	protected String register(String email, String password) throws Exception {
+		MvcResult result = registerResult(email, password);
+		return JsonPath.read(body(result), "$.token");
+	}
+
+	protected MvcResult registerResult(String email, String password) throws Exception {
 		String request = """
 				{"email":"%s","password":"%s","displayName":"Test User"}
 				""".formatted(email, password);
 
-		MvcResult result = mockMvc.perform(post("/api/auth/register")
+		return mockMvc.perform(post("/api/auth/register")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(request))
 				.andExpect(status().isCreated())
 				.andReturn();
+	}
 
-		return JsonPath.read(body(result), "$.token");
+	/** Extracts the refresh cookie value from a register/login response. */
+	protected String refreshCookieValue(MvcResult result) {
+		String header = result.getResponse().getHeader("Set-Cookie");
+		org.assertj.core.api.Assertions.assertThat(header).isNotBlank();
+		return header.split(";", 2)[0].split("=", 2)[1];
 	}
 
 	protected String createTask(String token, String json) throws Exception {

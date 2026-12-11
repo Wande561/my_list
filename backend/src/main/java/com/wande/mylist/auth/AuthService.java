@@ -26,13 +26,15 @@ public class AuthService {
 	private final CategoryRepository categoryRepository;
 	private final PasswordEncoder passwordEncoder;
 	private final JwtService jwtService;
+	private final LoginAttemptService loginAttempts;
 
 	public AuthService(UserRepository userRepository, CategoryRepository categoryRepository,
-			PasswordEncoder passwordEncoder, JwtService jwtService) {
+			PasswordEncoder passwordEncoder, JwtService jwtService, LoginAttemptService loginAttempts) {
 		this.userRepository = userRepository;
 		this.categoryRepository = categoryRepository;
 		this.passwordEncoder = passwordEncoder;
 		this.jwtService = jwtService;
+		this.loginAttempts = loginAttempts;
 	}
 
 	@Transactional
@@ -50,15 +52,19 @@ public class AuthService {
 	}
 
 	@Transactional(readOnly = true)
-	public AuthResponse login(LoginRequest request) {
-		String email = request.email().trim().toLowerCase(Locale.ROOT);
-		User user = userRepository.findByEmailIgnoreCase(email)
-				.orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
+	public AuthResponse login(LoginRequest request, String clientKey) {
+		String attemptKey = request.email().trim().toLowerCase(Locale.ROOT) + "|" + clientKey;
+		loginAttempts.checkAllowed(attemptKey);
 
-		if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+		String email = request.email().trim().toLowerCase(Locale.ROOT);
+		User user = userRepository.findByEmailIgnoreCase(email).orElse(null);
+
+		if (user == null || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+			loginAttempts.recordFailure(attemptKey);
 			throw new BadCredentialsException("Invalid email or password");
 		}
 
+		loginAttempts.clear(attemptKey);
 		return new AuthResponse(jwtService.issueToken(user), UserResponse.from(user));
 	}
 
