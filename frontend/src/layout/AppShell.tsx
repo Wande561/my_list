@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { CalendarDays, ChartColumn, LayoutGrid, ListChecks, LogOut, Target } from 'lucide-react'
 import { CategorySidebar } from '../features/categories/CategorySidebar'
+import { CommandPalette } from '../features/command/CommandPalette'
 import { useAuth } from '../features/auth/AuthProvider'
 import { ThemeToggle } from '../features/theme/ThemeToggle'
 import { cn } from '../lib/cn'
@@ -55,6 +56,7 @@ export function AppShell() {
         </div>
 
         <Outlet />
+        <CommandPalette />
       </div>
     </div>
   )

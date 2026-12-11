@@ -162,8 +162,46 @@ public class TaskService {
 	}
 
 	@Transactional
+	public int bulkUpdateStatus(UUID userId, List<UUID> ids, TaskStatus status) {
+		var tasks = ownedTasks(userId, ids);
+		for (Task task : tasks) {
+			boolean wasCompleted = task.getStatus() == TaskStatus.COMPLETED;
+			task.setStatus(status);
+			if (!wasCompleted && status == TaskStatus.COMPLETED) {
+				spawnNextOccurrence(task);
+			}
+		}
+		return tasks.size();
+	}
+
+	@Transactional
+	public int bulkMove(UUID userId, List<UUID> ids, UUID categoryId) {
+		Category category = resolveCategory(userId, categoryId);
+		var tasks = ownedTasks(userId, ids);
+		for (Task task : tasks) {
+			task.setCategory(category);
+		}
+		return tasks.size();
+	}
+
+	@Transactional
+	public int bulkDelete(UUID userId, List<UUID> ids) {
+		var tasks = ownedTasks(userId, ids);
+		taskRepository.deleteAll(tasks);
+		return tasks.size();
+	}
+
+	@Transactional
 	public void delete(UUID userId, UUID taskId) {
 		taskRepository.delete(requireOwned(userId, taskId));
+	}
+
+	private List<Task> ownedTasks(UUID userId, List<UUID> ids) {
+		var tasks = taskRepository.findAllByIdInAndUserId(ids, userId);
+		if (tasks.size() != ids.size()) {
+			throw new NotFoundException("Task not found");
+		}
+		return tasks;
 	}
 
 	private Task requireOwned(UUID userId, UUID taskId) {

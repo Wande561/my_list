@@ -35,6 +35,21 @@ export function reorderTasks(orderedIds: string[]): Promise<void> {
   return api<void>('/tasks/order', { method: 'PATCH', json: { orderedIds } })
 }
 
+export function bulkUpdateStatus(ids: string[], status: TaskStatus): Promise<{ affected: number }> {
+  return api<{ affected: number }>('/tasks/bulk/status', { method: 'PATCH', json: { ids, status } })
+}
+
+export function bulkMove(
+  ids: string[],
+  categoryId: string | null,
+): Promise<{ affected: number }> {
+  return api<{ affected: number }>('/tasks/bulk/move', { method: 'PATCH', json: { ids, categoryId } })
+}
+
+export function bulkDelete(ids: string[]): Promise<{ affected: number }> {
+  return api<{ affected: number }>('/tasks/bulk/delete', { method: 'POST', json: { ids } })
+}
+
 export function deleteTask(id: string): Promise<void> {
   return api<void>(`/tasks/${id}`, { method: 'DELETE' })
 }

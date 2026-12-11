@@ -138,3 +138,55 @@ test('adds and completes a subtask from the drawer', async ({ page }) => {
   await drawer.getByRole('button', { name: 'Complete "Step one"' }).click()
   await expect(drawer.getByText('1/1 done')).toBeVisible()
 })
+
+test('bulk completes selected tasks', async ({ page }) => {
+  await registerThroughUi(page, uniqueEmail())
+  const stamp = Date.now()
+
+  const quick = page.getByLabel('Quick add task')
+  await quick.fill(`Bulk one ${stamp}`)
+  await quick.press('Enter')
+  await quick.fill(`Bulk two ${stamp}`)
+  await quick.press('Enter')
+  await expect(page.getByText(`Bulk two ${stamp}`, { exact: true }).first()).toBeVisible()
+
+  await page.goto('/tasks')
+  await page.getByRole('button', { name: 'Select', exact: true }).click()
+  await page.getByRole('button', { name: `Select "Bulk one ${stamp}"` }).click()
+  await page.getByRole('button', { name: `Select "Bulk two ${stamp}"` }).click()
+  await expect(page.getByText('2 selected')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Complete', exact: true }).click()
+
+  // Leave selection mode, then apply the Done filter (there are two "Done" buttons).
+  await page.getByRole('button', { name: 'Done', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(page.getByText(`Bulk one ${stamp}`, { exact: true })).toBeVisible()
+  await expect(page.getByText(`Bulk two ${stamp}`, { exact: true })).toBeVisible()
+})
+
+test('command palette navigates', async ({ page }) => {
+  await registerThroughUi(page, uniqueEmail())
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(
+    /Good (morning|afternoon|evening)/,
+  )
+
+  await page.keyboard.press('Control+k')
+  const input = page.getByLabel('Command palette')
+  await expect(input).toBeVisible()
+  await input.fill('Calendar')
+  await page.keyboard.press('Enter')
+
+  await expect(page).toHaveURL(/\/calendar/)
+})
+
+test('exports data as a JSON download', async ({ page }) => {
+  await registerThroughUi(page, uniqueEmail())
+
+  await page.getByRole('button', { name: /E2E Tester/ }).click()
+  const downloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export data' }).click()
+  const download = await downloadPromise
+
+  expect(download.suggestedFilename()).toMatch(/^my-list-\d{4}-\d{2}-\d{2}\.json$/)
+})

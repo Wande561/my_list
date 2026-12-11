@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -10,13 +10,25 @@ import {
   type DragEndEvent,
 } from '@dnd-kit/core'
 import { SortableContext, arrayMove, rectSortingStrategy } from '@dnd-kit/sortable'
-import { ClipboardList, Plus, RefreshCw } from 'lucide-react'
+import { Check, ClipboardList, Plus, RefreshCw, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '../../components/ui/Button'
+import { Dropdown } from '../../components/ui/Dropdown'
+import { Modal } from '../../components/ui/Modal'
 import { errorMessage } from '../../lib/api'
 import { useHotkeys } from '../../lib/useHotkeys'
 import { fetchCategories } from '../categories/api'
-import { createTask, changeTaskStatus, deleteTask, fetchTasks, reorderTasks, updateTask } from './api'
+import {
+  bulkDelete,
+  bulkMove,
+  bulkUpdateStatus,
+  createTask,
+  changeTaskStatus,
+  deleteTask,
+  fetchTasks,
+  reorderTasks,
+  updateTask,
+} from './api'
 import { FilterBar } from './FilterBar'
 import { TaskDetailDrawer } from './TaskDetailDrawer'
 import { TaskFormDialog } from './TaskFormDialog'
@@ -50,6 +62,11 @@ export function TasksPage() {
   const queryClient = useQueryClient()
   const [dialog, setDialog] = useState<{ task?: Task } | null>(null)
   const [selected, setSelected] = useState<Task | null>(null)
+
+  const [selecting, setSelecting] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [moveTarget, setMoveTarget] = useState('')
 
   const filters: TaskFilters = {
     search: params.get('search') ?? '',
@@ -133,6 +150,43 @@ export function TasksPage() {
     },
   })
 
+  const bulkStatus = useMutation({
+    mutationFn: (input: { ids: string[]; status: TaskStatus }) =>
+      bulkUpdateStatus(input.ids, input.status),
+    onSuccess: (result) => {
+      invalidateTasks()
+      queryClient.invalidateQueries({ queryKey: ['stats'] })
+      setSelectedIds(new Set())
+      toast.success(`${result.affected} ${result.affected === 1 ? 'task' : 'tasks'} updated`)
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  })
+
+  const bulkMoveTo = useMutation({
+    mutationFn: (input: { ids: string[]; categoryId: string | null }) =>
+      bulkMove(input.ids, input.categoryId),
+    onSuccess: (result) => {
+      invalidateTasks()
+      queryClient.invalidateQueries({ queryKey: ['stats'] })
+      setMoveTarget('')
+      setSelectedIds(new Set())
+      toast.success(`${result.affected} ${result.affected === 1 ? 'task' : 'tasks'} moved`)
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  })
+
+  const bulkRemove = useMutation({
+    mutationFn: (ids: string[]) => bulkDelete(ids),
+    onSuccess: (result) => {
+      invalidateTasks()
+      queryClient.invalidateQueries({ queryKey: ['stats'] })
+      setSelectedIds(new Set())
+      setConfirmingDelete(false)
+      toast.success(`${result.affected} ${result.affected === 1 ? 'task' : 'tasks'} deleted`)
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  })
+
   const remove = useMutation({
     mutationFn: (task: Task) => deleteTask(task.id),
     onSuccess: (_data, task) => {
@@ -156,6 +210,30 @@ export function TasksPage() {
 
   function onDelete(task: Task) {
     remove.mutate(task)
+  }
+
+  function toggleSelectMode() {
+    setSelecting((value) => !value)
+    setSelectedIds(new Set())
+    setMoveTarget('')
+  }
+
+  function onSelectTask(task: Task) {
+    setSelectedIds((previous) => {
+      const next = new Set(previous)
+      if (next.has(task.id)) next.delete(task.id)
+      else next.add(task.id)
+      return next
+    })
+  }
+
+  function toggleSelectAll() {
+    const pageIds = tasks.data?.content.map((task) => task.id) ?? []
+    if (selectedIds.size === pageIds.length && pageIds.length > 0) {
+      setSelectedIds(new Set())
+    } else {
+      setSelectedIds(new Set(pageIds))
+    }
   }
 
   function onDragEnd(event: DragEndEvent) {
@@ -187,6 +265,14 @@ export function TasksPage() {
     setDialog(null)
   }
 
+  useEffect(() => {
+    if (params.get('new') !== '1') return
+    const next = new URLSearchParams(params)
+    next.delete('new')
+    setParams(next, { replace: true })
+    openCreate()
+  }, [params, setParams])
+
   useHotkeys({
     onNew: () => {
       if (!dialog && !selected) openCreate()
@@ -216,13 +302,18 @@ export function TasksPage() {
             </span>
           </div>
 
-          <Button onClick={openCreate} title="New task (n)">
-            <Plus className="size-4" />
-            New task
-            <kbd className="ml-1 hidden rounded-full border border-current/30 px-1.5 text-[10px] font-medium opacity-70 sm:inline">
-              n
-            </kbd>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" onClick={toggleSelectMode}>
+              {selecting ? 'Done' : 'Select'}
+            </Button>
+            <Button onClick={openCreate} title="New task (n)">
+              <Plus className="size-4" />
+              New task
+              <kbd className="ml-1 hidden rounded-full border border-current/30 px-1.5 text-[10px] font-medium opacity-70 sm:inline">
+                n
+              </kbd>
+            </Button>
+          </div>
         </div>
       </header>
 
@@ -308,7 +399,10 @@ export function TasksPage() {
                         key={task.id}
                         task={task}
                         busy={toggle.isPending && toggle.variables?.id === task.id}
-                        draggable={manual}
+                        draggable={manual && !selecting}
+                        selectMode={selecting}
+                        selected={selectedIds.has(task.id)}
+                        onSelect={onSelectTask}
                         onOpen={setSelected}
                         onToggle={(value) => toggle.mutate(value)}
                         onEdit={openEdit}
@@ -363,6 +457,102 @@ export function TasksPage() {
           )}
         </div>
       </div>
+
+      {selecting && (
+        <div className="fixed bottom-4 left-1/2 z-30 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-1.5 rounded-2xl border border-line bg-surface/95 px-2.5 py-2 shadow-2xl backdrop-blur">
+          <span className="px-2 text-xs font-semibold text-fg tabular-nums">
+            {selectedIds.size} selected
+          </span>
+          <Button size="sm" variant="ghost" onClick={toggleSelectAll}>
+            {selectedIds.size > 0 && selectedIds.size === (tasks.data?.content.length ?? 0)
+              ? 'Clear'
+              : 'Select all'}
+          </Button>
+          <span className="mx-1 hidden h-5 w-px bg-line sm:block" />
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={selectedIds.size === 0 || bulkStatus.isPending}
+            onClick={() =>
+              bulkStatus.mutate({ ids: [...selectedIds], status: 'COMPLETED' })
+            }
+          >
+            <Check className="size-3.5" />
+            Complete
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={selectedIds.size === 0 || bulkStatus.isPending}
+            onClick={() => bulkStatus.mutate({ ids: [...selectedIds], status: 'PENDING' })}
+          >
+            Reopen
+          </Button>
+          <Dropdown
+            tone="warm"
+            value={moveTarget}
+            options={[
+              { value: '', label: 'Move to…' },
+              ...(categories.data ?? []).map((category) => ({
+                value: category.id,
+                label: category.name,
+                color: category.color,
+              })),
+              { value: 'none', label: 'No list' },
+            ]}
+            onChange={(value) => {
+              setMoveTarget(value)
+              if (!value) return
+              bulkMoveTo.mutate({
+                ids: [...selectedIds],
+                categoryId: value === 'none' ? null : value,
+              })
+            }}
+            label="Move selected tasks"
+            className="w-[132px]"
+            menuWidth={180}
+          />
+          <Button
+            size="sm"
+            variant="danger"
+            disabled={selectedIds.size === 0 || bulkRemove.isPending}
+            onClick={() => setConfirmingDelete(true)}
+          >
+            <Trash2 className="size-3.5" />
+            Delete
+          </Button>
+          <Button size="sm" variant="ghost" onClick={toggleSelectMode}>
+            <X className="size-3.5" />
+            Cancel
+          </Button>
+        </div>
+      )}
+
+      <Modal
+        open={confirmingDelete}
+        title="Delete tasks"
+        description={`Delete ${selectedIds.size} selected ${
+          selectedIds.size === 1 ? 'task' : 'tasks'
+        }? This cannot be undone.`}
+        onClose={() => setConfirmingDelete(false)}
+        footer={
+          <>
+            <Button variant="ghost" type="button" onClick={() => setConfirmingDelete(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              type="button"
+              disabled={bulkRemove.isPending}
+              onClick={() => bulkRemove.mutate([...selectedIds])}
+            >
+              {bulkRemove.isPending ? 'Deleting…' : 'Delete'}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-muted">Subtasks of deleted tasks are removed too.</p>
+      </Modal>
 
       {dialog && (
         <TaskFormDialog

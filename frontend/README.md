@@ -21,6 +21,7 @@ src/
 │   ├── calendar/        Month calendar with day panel
 │   ├── tasks/           API, full task list, row, form dialog, detail drawer
 │   ├── categories/      API + sidebar (nav, add / rename / recolour / delete, user menu)
+│   ├── command/         Ctrl/Cmd K palette (actions + task search)
 │   ├── notifications/   bell, unread badge, mark-read
 │   ├── stats/           dashboard API + lazy-loaded dashboard page
 │   └── theme/           ThemeProvider (light/dark/system) + theme menu
@@ -42,3 +43,4 @@ src/
 - PWA (manifest + Workbox) is enabled in production builds only - test with `npm run preview`.
 - Subtasks live in the task drawer; recurring/reminder fields live in the task form.
 - The notification bell polls `/notifications` every 60 seconds.
+- Bulk selection lives on the Tasks page; the command palette is mounted in the app shell.

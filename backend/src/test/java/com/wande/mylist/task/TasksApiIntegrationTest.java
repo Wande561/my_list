@@ -231,6 +231,30 @@ class TasksApiIntegrationTest extends IntegrationTestSupport {
 	}
 
 	@Test
+	void searchesByListName() throws Exception {
+		String token = register("search-list@example.com");
+
+		mockMvc.perform(post("/api/categories")
+						.header("Authorization", "Bearer " + token)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"name":"Errands"}
+								"""))
+				.andExpect(status().isCreated());
+		String errands = categoryId(token, "Errands");
+
+		createTask(token, """
+				{"title":"Collect parcel","categoryId":"%s"}
+				""".formatted(errands));
+
+		mockMvc.perform(get("/api/tasks").param("search", "errand")
+						.header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.totalElements").value(1))
+				.andExpect(jsonPath("$.content[0].title").value("Collect parcel"));
+	}
+
+	@Test
 	void reordersTasksAndSortsByPosition() throws Exception {
 		String token = register("order@example.com");
 		String first = createTask(token, """

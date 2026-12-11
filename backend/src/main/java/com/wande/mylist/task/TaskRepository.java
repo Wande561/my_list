@@ -28,6 +28,8 @@ public interface TaskRepository extends JpaRepository<Task, UUID>, JpaSpecificat
 	@EntityGraph(attributePaths = "category")
 	List<Task> findAllByParentIdAndUserIdOrderByCreatedAtAsc(UUID parentId, UUID userId);
 
+	List<Task> findAllByUserIdOrderByCreatedAtAsc(UUID userId);
+
 	long countByUserIdAndParentIsNull(UUID userId);
 
 	long countByUserIdAndDueDateBeforeAndStatusNotAndParentIsNull(UUID userId, LocalDate date,

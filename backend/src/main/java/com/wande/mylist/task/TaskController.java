@@ -71,6 +71,30 @@ public class TaskController {
 		return taskService.updateStatus(principal.id(), id, request.status());
 	}
 
+	@PatchMapping("/bulk/status")
+	public com.wande.mylist.task.dto.BulkResult bulkStatus(
+			@AuthenticationPrincipal UserPrincipal principal,
+			@Valid @RequestBody com.wande.mylist.task.dto.BulkStatusRequest request) {
+		return new com.wande.mylist.task.dto.BulkResult(
+				taskService.bulkUpdateStatus(principal.id(), request.ids(), request.status()));
+	}
+
+	@PatchMapping("/bulk/move")
+	public com.wande.mylist.task.dto.BulkResult bulkMove(
+			@AuthenticationPrincipal UserPrincipal principal,
+			@Valid @RequestBody com.wande.mylist.task.dto.BulkMoveRequest request) {
+		return new com.wande.mylist.task.dto.BulkResult(
+				taskService.bulkMove(principal.id(), request.ids(), request.categoryId()));
+	}
+
+	@PostMapping("/bulk/delete")
+	public com.wande.mylist.task.dto.BulkResult bulkDelete(
+			@AuthenticationPrincipal UserPrincipal principal,
+			@Valid @RequestBody com.wande.mylist.task.dto.BulkIdsRequest request) {
+		return new com.wande.mylist.task.dto.BulkResult(
+				taskService.bulkDelete(principal.id(), request.ids()));
+	}
+
 	@PatchMapping("/order")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void reorder(@AuthenticationPrincipal UserPrincipal principal,

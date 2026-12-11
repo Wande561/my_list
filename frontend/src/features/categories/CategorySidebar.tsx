@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CalendarDays,
   ChartColumn,
+  Download,
   Check,
   ChevronDown,
   ChevronUp,
@@ -27,6 +28,7 @@ import { Field, Input } from '../../components/ui/Field'
 import { Modal } from '../../components/ui/Modal'
 import { useAuth } from '../auth/AuthProvider'
 import { useTheme, type Theme } from '../theme/ThemeProvider'
+import { downloadExport } from '../export/api'
 import { createCategory, deleteCategory, fetchCategories, updateCategory } from './api'
 import { PALETTE } from './palette'
 import type { Category } from '../tasks/types'
@@ -68,6 +70,16 @@ function UserMenu() {
       document.removeEventListener('keydown', onKeyDown)
     }
   }, [open])
+
+  async function onExport() {
+    try {
+      await downloadExport()
+      toast.success('Export downloaded')
+    } catch (error) {
+      toast.error(errorMessage(error))
+    }
+    setOpen(false)
+  }
 
   const initials =
     user?.displayName
@@ -132,6 +144,15 @@ function UserMenu() {
           })}
 
           <div className="my-1 border-t border-line" />
+
+          <button
+            type="button"
+            onClick={onExport}
+            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-muted transition-colors hover:bg-surface-muted hover:text-fg"
+          >
+            <Download className="size-3.5" />
+            Export data
+          </button>
 
           <button
             type="button"

@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
 import { ArrowRight, CalendarDays, Check, Folder, Inbox, Plus, Search, Zap } from 'lucide-react'
@@ -83,7 +83,6 @@ function TaskCheckbox({
 
 export function WorkspacePage() {
   const { user } = useAuth()
-  const navigate = useNavigate()
   const queryClient = useQueryClient()
 
   const [status, setStatus] = useState<'ALL' | TaskStatus>('ALL')
@@ -272,7 +271,7 @@ export function WorkspacePage() {
           <NotificationBell />
           <button
             type="button"
-            onClick={() => navigate('/tasks')}
+            onClick={() => window.dispatchEvent(new CustomEvent('mylist:command'))}
             aria-label="Search tasks"
             className="flex size-10 items-center justify-center rounded-full border border-line text-muted transition-colors hover:bg-surface-muted hover:text-fg"
           >

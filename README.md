@@ -84,7 +84,7 @@ Checks:
 ```bash
 curl localhost:8080/api/health          # {"status":"ok","database":"up",...}
 scripts/api-smoke.sh                    # 55 curl-level API assertions
-cd backend && ./mvnw test               # 39 unit + integration tests (real Postgres)
+cd backend && ./mvnw test               # 47 unit + integration tests (real Postgres)
 cd frontend && npm run build            # typecheck + production build
 cd frontend && npm run lint             # oxlint
 cd frontend && npm run test:e2e         # Playwright: register → task → done → undo, auth error, 404
@@ -150,6 +150,10 @@ requires `Authorization: Bearer <token>`.
 | PATCH | `/tasks/{id}/status` | `{"status":"COMPLETED"}` |
 | GET | `/tasks/{id}/subtasks` | Subtasks of a task |
 | PATCH | `/tasks/order` | Persist manual order (`orderedIds`) |
+| PATCH | `/tasks/bulk/status` | Complete/reopen many tasks |
+| PATCH | `/tasks/bulk/move` | Move many tasks to a list |
+| POST | `/tasks/bulk/delete` | Delete many tasks |
+| GET | `/export` | JSON export of lists and tasks |
 | DELETE | `/tasks/{id}` | Delete task (subtasks cascade) |
 | GET | `/notifications` | Recent reminders + unread count |
 | POST | `/notifications/{id}/read` | Mark one read |
@@ -198,6 +202,11 @@ A light theme uses the same tokens.
   notification, shown in the bell with unread badge and "mark all read".
 - **Weekly review** - a dashboard strip with completed/created counts, best day and the overdue
   ("slipped") tasks.
+- **Bulk actions** - Select mode on the Tasks page: multi-select, complete/reopen, move to a list or
+  delete in one action.
+- **Command palette** - `Ctrl/⌘ K` (or the workspace search button) to jump to pages, switch theme
+  or search tasks.
+- **Export** - download a JSON snapshot of lists and tasks from the user menu.
 - **Calendar** - month grid with task chips per day, task dots on mobile, day panel with quick-complete and
   "Add task" for that date.
 - **Quick add** - one input on the workspace parses `Pay rent tomorrow !high #Personal` into title, due date,
@@ -238,6 +247,12 @@ docker compose --profile https up -d
 
 Caddy fronts the web container on 80/443. Backups work with `docker compose exec db pg_dump ...` or
 the `scripts/backup-db.sh` from the host.
+
+## Search
+
+Search matches task titles, descriptions and list names, case-insensitively. Migration V8 installs
+`pg_trgm` in `public` and adds GIN trigram indexes, so the existing substring search stays fast as
+the task count grows.
 
 ## Reminders and recurring tasks
 

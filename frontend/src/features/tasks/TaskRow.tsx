@@ -27,13 +27,16 @@ type Props = {
   task: Task
   busy?: boolean
   draggable?: boolean
+  selectMode?: boolean
+  selected?: boolean
+  onSelect?: (task: Task) => void
   onOpen: (task: Task) => void
   onToggle: (task: Task) => void
   onEdit: (task: Task) => void
   onDelete: (task: Task) => void
 }
 
-export function TaskRow({ task, busy, draggable, onOpen, onToggle, onEdit, onDelete }: Props) {
+export function TaskRow({ task, busy, draggable, selectMode, selected, onSelect, onOpen, onToggle, onEdit, onDelete }: Props) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
     disabled: !draggable,
@@ -49,24 +52,44 @@ export function TaskRow({ task, busy, draggable, onOpen, onToggle, onEdit, onDel
       className={cn(
         'group relative flex h-full flex-col rounded-2xl border border-line bg-surface p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-500/40 hover:shadow-lg hover:shadow-black/5 dark:hover:shadow-black/30',
         isDragging && 'z-10 border-gold/50 opacity-60 shadow-xl',
+        selected && 'border-gold/60 bg-gold-soft/20',
       )}
     >
       <div className="flex items-start gap-3">
-        <button
-          type="button"
-          onClick={() => onToggle(task)}
-          disabled={busy}
-          aria-label={completed ? `Mark "${task.title}" as pending` : `Complete "${task.title}"`}
-          aria-pressed={completed}
-          className={cn(
-            'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors disabled:opacity-50',
-            completed
-              ? 'border-emerald-500 bg-emerald-500 text-white'
-              : 'border-line bg-surface hover:border-brand-500 hover:bg-brand-soft',
-          )}
-        >
-          {completed && <Check className="size-3" strokeWidth={3} />}
-        </button>
+        {selectMode && (
+          <button
+            type="button"
+            onClick={() => onSelect?.(task)}
+            aria-label={selected ? `Deselect "${task.title}"` : `Select "${task.title}"`}
+            aria-pressed={selected}
+            className={cn(
+              'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border transition-colors',
+              selected
+                ? 'border-gold bg-gold text-canvas'
+                : 'border-fg/25 bg-surface hover:border-gold hover:bg-gold-soft',
+            )}
+          >
+            {selected && <Check className="size-3" strokeWidth={3} />}
+          </button>
+        )}
+
+        {!selectMode && (
+          <button
+            type="button"
+            onClick={() => onToggle(task)}
+            disabled={busy}
+            aria-label={completed ? `Mark "${task.title}" as pending` : `Complete "${task.title}"`}
+            aria-pressed={completed}
+            className={cn(
+              'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors disabled:opacity-50',
+              completed
+                ? 'border-emerald-500 bg-emerald-500 text-white'
+                : 'border-line bg-surface hover:border-brand-500 hover:bg-brand-soft',
+            )}
+          >
+            {completed && <Check className="size-3" strokeWidth={3} />}
+          </button>
+        )}
 
         <button
           type="button"

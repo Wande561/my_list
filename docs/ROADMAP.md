@@ -109,3 +109,14 @@ Build in vertical slices: each phase leaves something demoable.
   notification centre (`notifications`, V7) with unread badge and mark-all-read.
 - **Weekly review**: dashboard strip with completed/created counts, best day and slipped tasks.
 - 39 backend tests and 7 Playwright flows.
+
+
+## Wave 4 - speed
+
+- **Search**: V8 installs `pg_trgm` in `public` and adds GIN trigram indexes for titles, descriptions
+  and list names; search now also matches the list name.
+- **Bulk actions**: `PATCH /tasks/bulk/status`, `PATCH /tasks/bulk/move`, `POST /tasks/bulk/delete`
+  (owner-scoped, recurring spawn respected) plus a multi-select bar on the Tasks page.
+- **Command palette**: `Ctrl/Cmd K` overlay with page actions, theme toggle and debounced task search.
+- **Export**: `GET /export` returns lists and tasks; the user menu downloads it as JSON.
+- 47 backend tests and 10 Playwright flows.

@@ -33,9 +33,11 @@ public final class TaskSpecifications {
 		String like = "%" + search.trim().toLowerCase(Locale.ROOT) + "%";
 		return (root, query, cb) -> {
 			Expression<String> description = root.get("description").as(String.class);
+			var category = root.join("category", jakarta.persistence.criteria.JoinType.LEFT);
 			return cb.or(
 					cb.like(cb.lower(root.get("title")), like),
-					cb.like(cb.lower(cb.coalesce(description, "")), like));
+					cb.like(cb.lower(cb.coalesce(description, "")), like),
+					cb.like(cb.lower(category.get("name")), like));
 		};
 	}
 
