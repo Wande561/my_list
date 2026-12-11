@@ -22,6 +22,17 @@ import type {
   TaskStatus,
 } from './types'
 
+function toPayload(task: Task): TaskPayload {
+  return {
+    title: task.title,
+    description: task.description,
+    status: task.status,
+    priority: task.priority,
+    dueDate: task.dueDate,
+    categoryId: task.categoryId,
+  }
+}
+
 export function TasksPage() {
   const [params, setParams] = useSearchParams()
   const queryClient = useQueryClient()
@@ -85,13 +96,26 @@ export function TasksPage() {
     onError: (error) => toast.error(errorMessage(error)),
   })
 
-  const remove = useMutation({
-    mutationFn: deleteTask,
-    onSuccess: (_data, id) => {
+  const restore = useMutation({
+    mutationFn: (payload: TaskPayload) => createTask(payload),
+    onSuccess: () => {
       invalidateTasks()
       queryClient.invalidateQueries({ queryKey: ['stats'] })
-      setSelected((previous) => (previous?.id === id ? null : previous))
-      toast.success('Task deleted')
+      toast.success('Task restored')
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  })
+
+  const remove = useMutation({
+    mutationFn: (task: Task) => deleteTask(task.id),
+    onSuccess: (_data, task) => {
+      invalidateTasks()
+      queryClient.invalidateQueries({ queryKey: ['stats'] })
+      setSelected((previous) => (previous?.id === task.id ? null : previous))
+      toast.success(`Deleted "${task.title}"`, {
+        duration: 6000,
+        action: { label: 'Undo', onClick: () => restore.mutate(toPayload(task)) },
+      })
     },
     onError: (error) => toast.error(errorMessage(error)),
   })
@@ -104,9 +128,7 @@ export function TasksPage() {
     Boolean(filters.categoryId)
 
   function onDelete(task: Task) {
-    if (window.confirm(`Delete "${task.title}"? This cannot be undone.`)) {
-      remove.mutate(task.id)
-    }
+    remove.mutate(task)
   }
 
   function openCreate() {

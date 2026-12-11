@@ -1,9 +1,10 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Route, Routes } from 'react-router-dom'
 import { LoginPage } from './features/auth/LoginPage'
 import { RegisterPage } from './features/auth/RegisterPage'
 import { TasksPage } from './features/tasks/TasksPage'
 import { WorkspacePage } from './features/workspace/WorkspacePage'
+import { NotFoundPage } from './pages/NotFoundPage'
 import { AppShell } from './layout/AppShell'
 import { ProtectedRoute } from './routes/ProtectedRoute'
 import { FullPageSpinner } from './components/ui/Spinner'
@@ -34,7 +35,7 @@ export default function App() {
         </Route>
       </Route>
 
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   )
 }

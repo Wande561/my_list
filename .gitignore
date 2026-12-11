@@ -25,3 +25,9 @@ backend/src/main/resources/application-local.yml
 # --- Logs ---
 *.log
 logs/
+
+# --- Playwright ---
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
+frontend/.playwright/

@@ -7,6 +7,7 @@ npm install
 npm run dev      # http://localhost:5173, proxies /api to localhost:8080
 npm run build    # typecheck (tsc -b) + production bundle
 npm run lint     # oxlint
+npm run test:e2e # Playwright (installed Chrome locally; Chromium in CI)
 ```
 
 ## Structure

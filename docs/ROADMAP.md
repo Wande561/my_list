@@ -70,3 +70,16 @@ Build in vertical slices: each phase leaves something demoable.
 - `position` column + bulk reorder endpoint; `@dnd-kit/sortable` on the task list.
 - Cross-status drag (drop into Done completes the task).
 - Optimistic reorder with rollback on failure.
+
+## Reliability (wave 1)
+
+- 21 backend tests: unit plus MockMvc integration against a real Postgres (`itest` schema,
+  created by Flyway). Covers auth, validation, owner isolation, filters/sort/paging, categories
+  and stats - so migrations and SQL are exercised too.
+- Playwright E2E: register → create → complete → filter → search → delete/undo, wrong-password
+  error and the 404 page.
+- GitHub Actions CI: backend `verify` (Postgres service), frontend build + lint, and E2E against a
+  started API.
+- Error boundary with retry/reload, a dedicated 404 route, and undoable deletes instead of a
+  blocking confirm dialog.
+- `scripts/backup-db.sh` writes gzipped dumps and prunes older ones (cron in the README).

@@ -1,0 +1,22 @@
+spring:
+  datasource:
+    # Isolated schema in the dev database, so no Docker/Testcontainers needed locally.
+    # CI overrides these via TEST_DB_* environment variables.
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/mylist?currentSchema=itest}
+    username: ${TEST_DB_USERNAME:mylist}
+    password: ${TEST_DB_PASSWORD:mylist}
+
+  flyway:
+    default-schema: itest
+    schemas: itest
+    create-schemas: true
+
+  jpa:
+    properties:
+      hibernate:
+        default_schema: itest
+
+app:
+  jwt:
+    secret: integration-test-secret-0123456789abcdef0123456789abcdef
+    expiration: 1h

@@ -83,10 +83,50 @@ Checks:
 
 ```bash
 curl localhost:8080/api/health          # {"status":"ok","database":"up",...}
-scripts/api-smoke.sh                    # 55 end-to-end API assertions
-cd backend && ./mvnw test               # unit tests
+scripts/api-smoke.sh                    # 55 curl-level API assertions
+cd backend && ./mvnw test               # 21 unit + integration tests (real Postgres)
 cd frontend && npm run build            # typecheck + production build
+cd frontend && npm run lint             # oxlint
+cd frontend && npm run test:e2e         # Playwright: register → task → done → undo, auth error, 404
 ```
+
+## Testing
+
+| Layer | Command | What it covers |
+|---|---|---|
+| Backend | `cd backend && ./mvnw test` | Auth (register/login/me, validation, duplicate email, 401s), tasks CRUD, filters/sort/paging, owner isolation, categories, stats |
+| E2E | `cd frontend && npm run test:e2e` | Register → create → complete → filter → search → delete + undo, wrong password, 404 |
+| API smoke | `scripts/api-smoke.sh` | 55 assertions against a running stack (health, auth, filters, stats) |
+
+Backend integration tests run against a **real Postgres** in the `itest` schema, so Flyway
+migrations and SQL are exercised. The schema is created automatically. Override the target with
+`TEST_DB_URL`, `TEST_DB_USERNAME`, `TEST_DB_PASSWORD` (CI points them at a Postgres service).
+
+Playwright uses your installed Chrome locally; run `npx playwright install chromium` once if you
+prefer the bundled browser.
+
+## CI
+
+`.github/workflows/ci.yml` runs three jobs on every push and PR:
+
+1. **backend** - `./mvnw verify` against a Postgres 16 service.
+2. **frontend** - `npm ci`, typecheck/build, lint.
+3. **e2e** - builds and starts the API, then runs Playwright against it.
+
+## Backups
+
+```bash
+scripts/backup-db.sh        # gzipped dump in ~/mylist-backups, prunes after 14 days
+```
+
+Nightly cron:
+
+```cron
+0 2 * * * /home/wande/Desktop/workspace/my_list/scripts/backup-db.sh >> "$HOME/mylist-backup.log" 2>&1
+```
+
+Override `BACKUP_DIR`, `RETENTION_DAYS`, `DB_NAME`, `DB_USERNAME` and `DB_PASSWORD` as needed.
+
 
 ## API
 
