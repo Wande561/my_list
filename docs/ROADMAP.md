@@ -97,3 +97,15 @@ Build in vertical slices: each phase leaves something demoable.
 - **Manual ordering**: `position` column (V4), `PATCH /api/tasks/order`, `@dnd-kit` sortable card
   grid, optimistic save with rollback on failure.
 - **PWA**: manifest, maskable icons and a Workbox service worker with an offline app shell.
+
+
+## Wave 3 - depth
+
+- **Subtasks**: `parent_task_id` (V5), one level deep, inherited list, progress rollup and a dedicated
+  endpoint. Excluded from top-level lists and stats; deleting a parent cascades.
+- **Recurring tasks**: `recurrence` (V6) with Daily/Weekly/Monthly. Completing a task spawns exactly
+  one next occurrence (`spawned_at` guard) with the advanced due date.
+- **Reminders**: `remind_at`/`reminded_at`, a scheduled scanner every 60 seconds, and an in-app
+  notification centre (`notifications`, V7) with unread badge and mark-all-read.
+- **Weekly review**: dashboard strip with completed/created counts, best day and slipped tasks.
+- 39 backend tests and 7 Playwright flows.

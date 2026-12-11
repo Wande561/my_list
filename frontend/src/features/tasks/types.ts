@@ -1,5 +1,6 @@
 export type TaskStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED'
 export type TaskPriority = 'LOW' | 'MEDIUM' | 'HIGH'
+export type Recurrence = 'NONE' | 'DAILY' | 'WEEKLY' | 'MONTHLY'
 export type SortField =
   | 'createdAt'
   | 'updatedAt'
@@ -16,7 +17,10 @@ export type Task = {
   description: string | null
   status: TaskStatus
   priority: TaskPriority
+  recurrence: Recurrence
   dueDate: string | null
+  remindAt: string | null
+  parentId: string | null
   categoryId: string | null
   categoryName: string | null
   categoryColor: string | null
@@ -54,7 +58,10 @@ export type TaskPayload = {
   description: string | null
   status: TaskStatus
   priority: TaskPriority
+  recurrence: Recurrence
   dueDate: string | null
+  remindAt: string | null
+  parentId: string | null
   categoryId: string | null
 }
 
@@ -68,4 +75,11 @@ export const PRIORITY_LABELS: Record<TaskPriority, string> = {
   LOW: 'Low',
   MEDIUM: 'Medium',
   HIGH: 'High',
+}
+
+export const RECURRENCE_LABELS: Record<Recurrence, string> = {
+  NONE: 'Does not repeat',
+  DAILY: 'Daily',
+  WEEKLY: 'Weekly',
+  MONTHLY: 'Monthly',
 }

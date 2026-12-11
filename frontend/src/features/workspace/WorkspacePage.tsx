@@ -17,6 +17,7 @@ import { fetchTasks, changeTaskStatus, createTask, updateTask } from '../tasks/a
 import { PRIORITY_LABELS } from '../tasks/types'
 import { TaskFormDialog } from '../tasks/TaskFormDialog'
 import { parseQuickAdd } from '../../lib/quickAdd'
+import { NotificationBell } from '../notifications/NotificationBell'
 import type { Task, TaskPayload, TaskPriority, TaskStatus } from '../tasks/types'
 
 const STATUS_FILTERS: { value: 'ALL' | TaskStatus; label: string }[] = [
@@ -224,8 +225,11 @@ export function WorkspacePage() {
       description: null,
       status: 'PENDING',
       priority: parsedQuickAdd.priority ?? 'MEDIUM',
+      recurrence: 'NONE',
       dueDate: parsedQuickAdd.dueDate ?? null,
+      remindAt: null,
       categoryId: parsedQuickAdd.categoryId ?? null,
+      parentId: null,
     })
   }
 
@@ -265,6 +269,7 @@ export function WorkspacePage() {
         </div>
 
         <div className="flex items-center gap-2">
+          <NotificationBell />
           <button
             type="button"
             onClick={() => navigate('/tasks')}

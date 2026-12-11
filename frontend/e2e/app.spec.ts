@@ -114,3 +114,27 @@ test('calendar renders the month and opens a day panel', async ({ page }) => {
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Add task' })).toBeVisible()
 })
+
+test('adds and completes a subtask from the drawer', async ({ page }) => {
+  await registerThroughUi(page, uniqueEmail())
+  const title = `E2E parent ${Date.now()}`
+
+  await page.getByRole('button', { name: 'New task' }).click()
+  const form = page.getByRole('dialog')
+  await form.getByLabel('Title').fill(title)
+  await form.getByRole('button', { name: 'Create task' }).click()
+  await expect(page.getByText(title, { exact: true })).toBeVisible()
+
+  // The detail drawer lives on the full task list.
+  await page.goto('/tasks')
+  await page.getByRole('button', { name: `Open details for "${title}"` }).click()
+  const drawer = page.getByRole('dialog')
+  await expect(drawer).toBeVisible()
+
+  await drawer.getByLabel('New subtask').fill('Step one')
+  await drawer.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(drawer.getByText('0/1 done')).toBeVisible()
+
+  await drawer.getByRole('button', { name: 'Complete "Step one"' }).click()
+  await expect(drawer.getByText('1/1 done')).toBeVisible()
+})

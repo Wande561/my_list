@@ -1,8 +1,10 @@
 package com.wande.mylist.task.dto;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
+import com.wande.mylist.task.Recurrence;
 import com.wande.mylist.task.TaskPriority;
 import com.wande.mylist.task.TaskStatus;
 
@@ -14,6 +16,9 @@ public record TaskRequest(
 		@Size(max = 5000) String description,
 		TaskStatus status,
 		TaskPriority priority,
+		Recurrence recurrence,
 		LocalDate dueDate,
-		UUID categoryId) {
+		Instant remindAt,
+		UUID categoryId,
+		UUID parentId) {
 }

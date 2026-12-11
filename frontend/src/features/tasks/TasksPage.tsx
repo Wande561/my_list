@@ -37,8 +37,11 @@ function toPayload(task: Task): TaskPayload {
     description: task.description,
     status: task.status,
     priority: task.priority,
+    recurrence: task.recurrence,
     dueDate: task.dueDate,
+    remindAt: task.remindAt,
     categoryId: task.categoryId,
+    parentId: task.parentId,
   }
 }
 

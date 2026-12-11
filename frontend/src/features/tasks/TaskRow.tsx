@@ -1,9 +1,9 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { ArrowUpRight, CalendarDays, Check, GripVertical, Pencil, Trash2 } from 'lucide-react'
+import { ArrowUpRight, Bell, CalendarDays, Check, GripVertical, Pencil, Repeat, Trash2 } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { formatDueDate, isOverdue } from '../../lib/date'
-import { PRIORITY_LABELS, type Task, type TaskPriority, type TaskStatus } from './types'
+import { PRIORITY_LABELS, RECURRENCE_LABELS, type Task, type TaskPriority, type TaskStatus } from './types'
 
 const priorityStyles: Record<TaskPriority, string> = {
   HIGH: 'bg-brand-soft text-brand-soft-fg ring-brand-500/25',
@@ -116,6 +116,22 @@ export function TaskRow({ task, busy, draggable, onOpen, onToggle, onEdit, onDel
               style={{ backgroundColor: task.categoryColor ?? '#9ca3af' }}
             />
             {task.categoryName}
+          </span>
+        )}
+
+        {task.recurrence !== 'NONE' && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-muted">
+            <Repeat className="size-3" />
+            {RECURRENCE_LABELS[task.recurrence]}
+          </span>
+        )}
+
+        {task.remindAt && (
+          <span
+            className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-muted"
+            title={`Reminder ${new Date(task.remindAt).toLocaleString()}`}
+          >
+            <Bell className="size-3" />
           </span>
         )}
 

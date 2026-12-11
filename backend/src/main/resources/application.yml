@@ -51,6 +51,9 @@ app:
     refresh-token-ttl: 30d
     # Set COOKIE_SECURE=true when serving over HTTPS.
     cookie-secure: ${COOKIE_SECURE:false}
+  reminders:
+    enabled: true
+    scan-interval: 60000
 
 logging:
   level:

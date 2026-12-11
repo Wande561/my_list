@@ -12,6 +12,7 @@ public class TaskFilter {
 	private LocalDate dueBefore;
 	private LocalDate dueAfter;
 	private Boolean overdue;
+	private UUID parentId;
 	private String sort = "createdAt";
 	private String direction = "desc";
 	private int page = 0;
@@ -71,6 +72,14 @@ public class TaskFilter {
 
 	public void setOverdue(Boolean overdue) {
 		this.overdue = overdue;
+	}
+
+	public UUID getParentId() {
+		return parentId;
+	}
+
+	public void setParentId(UUID parentId) {
+		this.parentId = parentId;
 	}
 
 	public String getSort() {

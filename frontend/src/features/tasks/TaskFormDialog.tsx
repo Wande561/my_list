@@ -7,8 +7,10 @@ import { Modal } from '../../components/ui/Modal'
 import { SegmentedControl } from '../../components/ui/SegmentedControl'
 import {
   PRIORITY_LABELS,
+  RECURRENCE_LABELS,
   STATUS_LABELS,
   type Category,
+  type Recurrence,
   type Task,
   type TaskPayload,
   type TaskPriority,
@@ -38,6 +40,20 @@ const priorityOptions: { value: TaskPriority; label: string; color: string }[] =
   { value: 'HIGH', label: PRIORITY_LABELS.HIGH, color: '#f97316' },
 ]
 
+const recurrenceOptions: { value: Recurrence; label: string }[] = (
+  Object.keys(RECURRENCE_LABELS) as Recurrence[]
+).map((value) => ({ value, label: RECURRENCE_LABELS[value] }))
+
+/** ISO instant -> value for <input type="datetime-local"> in the user's zone. */
+function toLocalInput(iso: string | null): string {
+  if (!iso) return ''
+  const date = new Date(iso)
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours(),
+  )}:${pad(date.getMinutes())}`
+}
+
 export function TaskFormDialog({
   task,
   categories,
@@ -52,7 +68,9 @@ export function TaskFormDialog({
   const [description, setDescription] = useState(task?.description ?? '')
   const [status, setStatus] = useState<TaskStatus>(task?.status ?? 'PENDING')
   const [priority, setPriority] = useState<TaskPriority>(task?.priority ?? 'MEDIUM')
+  const [recurrence, setRecurrence] = useState<Recurrence>(task?.recurrence ?? 'NONE')
   const [dueDate, setDueDate] = useState(task?.dueDate ?? defaultDueDate ?? '')
+  const [remindAt, setRemindAt] = useState(toLocalInput(task?.remindAt ?? null))
   const [categoryId, setCategoryId] = useState(task?.categoryId ?? defaultCategoryId ?? '')
 
   const isEdit = Boolean(task)
@@ -75,8 +93,11 @@ export function TaskFormDialog({
       description: description.trim() ? description.trim() : null,
       status,
       priority,
+      recurrence,
       dueDate: dueDate || null,
+      remindAt: remindAt ? new Date(remindAt).toISOString() : null,
       categoryId: categoryId || null,
+      parentId: task?.parentId ?? null,
     })
   }
 
@@ -163,6 +184,28 @@ export function TaskFormDialog({
               menuWidth={200}
             />
           </div>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <p className="text-xs font-medium text-muted">Repeats</p>
+            <Dropdown
+              value={recurrence}
+              options={recurrenceOptions}
+              onChange={setRecurrence}
+              label="Task recurrence"
+              menuWidth={200}
+            />
+          </div>
+
+          <Field label="Remind me" htmlFor="task-remind">
+            <Input
+              id="task-remind"
+              type="datetime-local"
+              value={remindAt}
+              onChange={(event) => setRemindAt(event.target.value)}
+            />
+          </Field>
         </div>
 
         {error && (

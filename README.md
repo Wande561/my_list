@@ -84,7 +84,7 @@ Checks:
 ```bash
 curl localhost:8080/api/health          # {"status":"ok","database":"up",...}
 scripts/api-smoke.sh                    # 55 curl-level API assertions
-cd backend && ./mvnw test               # 29 unit + integration tests (real Postgres)
+cd backend && ./mvnw test               # 39 unit + integration tests (real Postgres)
 cd frontend && npm run build            # typecheck + production build
 cd frontend && npm run lint             # oxlint
 cd frontend && npm run test:e2e         # Playwright: register → task → done → undo, auth error, 404
@@ -148,7 +148,12 @@ requires `Authorization: Bearer <token>`.
 | GET | `/tasks/{id}` | Single task |
 | PUT | `/tasks/{id}` | Full update |
 | PATCH | `/tasks/{id}/status` | `{"status":"COMPLETED"}` |
-| DELETE | `/tasks/{id}` | Delete task |
+| GET | `/tasks/{id}/subtasks` | Subtasks of a task |
+| PATCH | `/tasks/order` | Persist manual order (`orderedIds`) |
+| DELETE | `/tasks/{id}` | Delete task (subtasks cascade) |
+| GET | `/notifications` | Recent reminders + unread count |
+| POST | `/notifications/{id}/read` | Mark one read |
+| POST | `/notifications/read-all` | Mark all read |
 | GET | `/stats` | Dashboard aggregates, `?days=7`..`90` |
 
 `GET /tasks` query parameters:
@@ -185,6 +190,14 @@ A light theme uses the same tokens.
 - **Dashboard** - warm summary cards with amber icon bubbles, label/value stats, a divider and a footer
   nudge with a Tasks/Review pill; plus a 7, 14 or 30 day created-vs-completed chart, status split with
   completion rate, per-category bars, and an "up next" list.
+- **Subtasks** - one level deep, created from the task drawer, with a progress bar and rollup count;
+  they are excluded from top-level lists and stats.
+- **Recurring tasks** - Daily/Weekly/Monthly; completing one spawns the next occurrence (once) with the
+  advanced due date.
+- **Reminders** - set a date-time on a task; a server-side scan every minute writes an in-app
+  notification, shown in the bell with unread badge and "mark all read".
+- **Weekly review** - a dashboard strip with completed/created counts, best day and the overdue
+  ("slipped") tasks.
 - **Calendar** - month grid with task chips per day, task dots on mobile, day panel with quick-complete and
   "Add task" for that date.
 - **Quick add** - one input on the workspace parses `Pay rent tomorrow !high #Personal` into title, due date,
@@ -225,6 +238,14 @@ docker compose --profile https up -d
 
 Caddy fronts the web container on 80/443. Backups work with `docker compose exec db pg_dump ...` or
 the `scripts/backup-db.sh` from the host.
+
+## Reminders and recurring tasks
+
+- The API scans for due reminders every 60 seconds (`app.reminders.scan-interval`) and writes a
+  notification row; each reminder fires once. Marking a task complete cancels pending reminders.
+- Completing a recurring task creates the next occurrence and marks the completed instance as spawned
+  so re-opening/completing it again cannot duplicate the series.
+- Notifications are in-app only; email delivery is a later addition.
 
 ## PWA
 

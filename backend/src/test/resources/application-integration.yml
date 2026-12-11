@@ -17,6 +17,8 @@ spring:
         default_schema: itest
 
 app:
+  reminders:
+    enabled: false
   jwt:
     secret: integration-test-secret-0123456789abcdef0123456789abcdef
     expiration: 1h

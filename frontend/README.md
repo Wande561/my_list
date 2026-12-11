@@ -21,6 +21,7 @@ src/
 │   ├── calendar/        Month calendar with day panel
 │   ├── tasks/           API, full task list, row, form dialog, detail drawer
 │   ├── categories/      API + sidebar (nav, add / rename / recolour / delete, user menu)
+│   ├── notifications/   bell, unread badge, mark-read
 │   ├── stats/           dashboard API + lazy-loaded dashboard page
 │   └── theme/           ThemeProvider (light/dark/system) + theme menu
 ├── layout/AppShell.tsx  sticky sidebar + content shell
@@ -39,3 +40,5 @@ src/
 - Manual ordering uses `@dnd-kit`; drag handles only render when `sort=position`.
 - The access token lives in memory; the API client silently refreshes via the httpOnly cookie on 401.
 - PWA (manifest + Workbox) is enabled in production builds only - test with `npm run preview`.
+- Subtasks live in the task drawer; recurring/reminder fields live in the task form.
+- The notification bell polls `/notifications` every 60 seconds.

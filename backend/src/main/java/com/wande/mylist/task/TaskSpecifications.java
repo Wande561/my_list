@@ -21,6 +21,14 @@ public final class TaskSpecifications {
 		return (root, query, cb) -> cb.equal(root.get("user").get("id"), userId);
 	}
 
+	public static Specification<Task> topLevel() {
+		return (root, query, cb) -> cb.isNull(root.get("parent"));
+	}
+
+	public static Specification<Task> subtasksOf(UUID parentId) {
+		return (root, query, cb) -> cb.equal(root.get("parent").get("id"), parentId);
+	}
+
 	public static Specification<Task> matchesSearch(String search) {
 		String like = "%" + search.trim().toLowerCase(Locale.ROOT) + "%";
 		return (root, query, cb) -> {

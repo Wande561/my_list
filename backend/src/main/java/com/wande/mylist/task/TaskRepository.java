@@ -2,6 +2,8 @@ package com.wande.mylist.task;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -23,30 +25,45 @@ public interface TaskRepository extends JpaRepository<Task, UUID>, JpaSpecificat
 	@EntityGraph(attributePaths = "category")
 	Optional<Task> findByIdAndUserId(UUID id, UUID userId);
 
-	long countByUserId(UUID userId);
+	@EntityGraph(attributePaths = "category")
+	List<Task> findAllByParentIdAndUserIdOrderByCreatedAtAsc(UUID parentId, UUID userId);
 
-	@Query("select coalesce(max(t.position), -1) from Task t where t.user.id = :userId")
+	long countByUserIdAndParentIsNull(UUID userId);
+
+	long countByUserIdAndDueDateBeforeAndStatusNotAndParentIsNull(UUID userId, LocalDate date,
+			TaskStatus status);
+
+	long countByUserIdAndDueDateAndStatusNotAndParentIsNull(UUID userId, LocalDate date, TaskStatus status);
+
+	long countByUserIdAndCompletedAtGreaterThanEqualAndParentIsNull(UUID userId, Instant instant);
+
+	@Query("""
+			select coalesce(max(t.position), -1) from Task t
+			where t.user.id = :userId and t.parent is null
+			""")
 	int findMaxPosition(@Param("userId") UUID userId);
 
-	java.util.List<Task> findAllByIdInAndUserId(java.util.Collection<UUID> ids, UUID userId);
+	List<Task> findAllByIdInAndUserId(Collection<UUID> ids, UUID userId);
 
-	long countByUserIdAndDueDateBeforeAndStatusNot(UUID userId, LocalDate date, TaskStatus status);
-
-	long countByUserIdAndDueDateAndStatusNot(UUID userId, LocalDate date, TaskStatus status);
-
-	long countByUserIdAndCompletedAtGreaterThanEqual(UUID userId, Instant instant);
-
-	@Query("select t.status, count(t) from Task t where t.user.id = :userId group by t.status")
+	@Query("""
+			select t.status, count(t) from Task t
+			where t.user.id = :userId and t.parent is null
+			group by t.status
+			""")
 	List<Object[]> countByStatus(@Param("userId") UUID userId);
 
-	@Query("select t.priority, count(t) from Task t where t.user.id = :userId group by t.priority")
+	@Query("""
+			select t.priority, count(t) from Task t
+			where t.user.id = :userId and t.parent is null
+			group by t.priority
+			""")
 	List<Object[]> countByPriority(@Param("userId") UUID userId);
 
 	/** Includes an "uncategorised" row where category is null (left join keeps those tasks). */
 	@Query("""
 			select c.id, c.name, c.color, count(t)
 			from Task t left join t.category c
-			where t.user.id = :userId
+			where t.user.id = :userId and t.parent is null
 			group by c.id, c.name, c.color
 			order by count(t) desc
 			""")
@@ -59,15 +76,27 @@ public interface TaskRepository extends JpaRepository<Task, UUID>, JpaSpecificat
 			FROM generate_series(CAST(:from AS date), CAST(:to AS date), interval '1 day') AS d(day)
 			LEFT JOIN (
 			    SELECT date(created_at) AS day, count(*) AS created
-			    FROM tasks WHERE user_id = :userId GROUP BY 1
+			    FROM tasks WHERE user_id = :userId AND parent_task_id IS NULL GROUP BY 1
 			) c ON c.day = d.day
 			LEFT JOIN (
 			    SELECT date(completed_at) AS day, count(*) AS completed
-			    FROM tasks WHERE user_id = :userId AND completed_at IS NOT NULL GROUP BY 1
+			    FROM tasks
+			    WHERE user_id = :userId AND parent_task_id IS NULL AND completed_at IS NOT NULL
+			    GROUP BY 1
 			) done ON done.day = d.day
 			ORDER BY d.day
 			""", nativeQuery = true)
 	List<Object[]> completionTrend(@Param("userId") UUID userId, @Param("from") LocalDate from,
 			@Param("to") LocalDate to);
+
+	@Query("""
+			select t from Task t
+			where t.remindAt is not null and t.remindedAt is null
+			  and t.remindAt <= :now
+			  and t.status <> :status
+			order by t.remindAt
+			""")
+	List<Task> findDueReminders(@Param("now") Instant now, @Param("status") TaskStatus status,
+			Pageable pageable);
 
 }

@@ -37,6 +37,10 @@ public class Task {
 	@JoinColumn(name = "category_id")
 	private Category category;
 
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "parent_task_id")
+	private Task parent;
+
 	@Column(nullable = false, length = 200)
 	private String title;
 
@@ -51,11 +55,24 @@ public class Task {
 	@Column(nullable = false, length = 20)
 	private TaskPriority priority = TaskPriority.MEDIUM;
 
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false, length = 16)
+	private Recurrence recurrence = Recurrence.NONE;
+
 	@Column(name = "due_date")
 	private LocalDate dueDate;
 
 	@Column(nullable = false)
 	private int position;
+
+	@Column(name = "remind_at")
+	private Instant remindAt;
+
+	@Column(name = "reminded_at")
+	private Instant remindedAt;
+
+	@Column(name = "spawned_at")
+	private Instant spawnedAt;
 
 	@Column(name = "completed_at")
 	private Instant completedAt;
@@ -104,6 +121,14 @@ public class Task {
 		this.category = category;
 	}
 
+	public Task getParent() {
+		return parent;
+	}
+
+	public void setParent(Task parent) {
+		this.parent = parent;
+	}
+
 	public String getTitle() {
 		return title;
 	}
@@ -142,8 +167,20 @@ public class Task {
 		this.priority = priority;
 	}
 
+	public Recurrence getRecurrence() {
+		return recurrence;
+	}
+
+	public void setRecurrence(Recurrence recurrence) {
+		this.recurrence = recurrence;
+	}
+
 	public LocalDate getDueDate() {
 		return dueDate;
+	}
+
+	public void setDueDate(LocalDate dueDate) {
+		this.dueDate = dueDate;
 	}
 
 	public int getPosition() {
@@ -154,8 +191,28 @@ public class Task {
 		this.position = position;
 	}
 
-	public void setDueDate(LocalDate dueDate) {
-		this.dueDate = dueDate;
+	public Instant getRemindAt() {
+		return remindAt;
+	}
+
+	public void setRemindAt(Instant remindAt) {
+		this.remindAt = remindAt;
+	}
+
+	public Instant getRemindedAt() {
+		return remindedAt;
+	}
+
+	public void setRemindedAt(Instant remindedAt) {
+		this.remindedAt = remindedAt;
+	}
+
+	public Instant getSpawnedAt() {
+		return spawnedAt;
+	}
+
+	public void setSpawnedAt(Instant spawnedAt) {
+		this.spawnedAt = spawnedAt;
 	}
 
 	public Instant getCompletedAt() {

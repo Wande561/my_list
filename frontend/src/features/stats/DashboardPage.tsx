@@ -199,6 +199,20 @@ export function DashboardPage() {
     .filter((task) => task.status !== 'COMPLETED')
     .slice(0, 5)
 
+  const todayKey = format(new Date(), 'yyyy-MM-dd')
+  const week = data.trend.slice(-7)
+  const completedWeek = week.reduce((sum, point) => sum + point.completed, 0)
+  const createdWeek = week.reduce((sum, point) => sum + point.created, 0)
+  const bestDay = week.reduce((best, point) => (point.completed > best.completed ? point : best), week[0])
+  const bestDayLabel =
+    bestDay && bestDay.completed > 0 ? format(parseISO(bestDay.date), 'EEE') : '—'
+  const overdueTasks = (upcoming.data?.content ?? [])
+    .filter(
+      (task) =>
+        task.status !== 'COMPLETED' && task.dueDate !== null && task.dueDate < todayKey,
+    )
+    .slice(0, 3)
+
   const openNudge =
     data.open === 0
       ? { title: 'All clear.', subtitle: 'Nothing open — add a task when you are ready.' }
@@ -274,6 +288,46 @@ export function DashboardPage() {
           <StatGroup icon={CalendarClock} label="Due today" value={data.dueToday} />
         </SummaryCard>
       </div>
+
+      <section className="mt-3 flex flex-col gap-4 rounded-2xl border border-line-warm bg-card-warm px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-[10px] font-semibold tracking-[0.18em] text-muted uppercase">
+            This week
+          </p>
+          <div className="mt-2 flex gap-8">
+            {[
+              { label: 'Completed', value: completedWeek },
+              { label: 'Created', value: createdWeek },
+              { label: 'Best day', value: bestDayLabel },
+            ].map((stat) => (
+              <div key={stat.label}>
+                <p className="text-2xl font-semibold text-fg tabular-nums">{stat.value}</p>
+                <p className="text-[10px] text-muted">{stat.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="min-w-0 sm:text-right">
+          <p className="text-[10px] font-semibold tracking-[0.18em] text-muted uppercase">
+            Slipped
+          </p>
+          {overdueTasks.length === 0 ? (
+            <p className="mt-2 text-xs text-muted">Nothing overdue.</p>
+          ) : (
+            <div className="mt-2 flex flex-wrap gap-1.5 sm:justify-end">
+              {overdueTasks.map((task) => (
+                <span
+                  key={task.id}
+                  className="max-w-48 truncate rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-medium text-red-600 dark:text-red-300"
+                >
+                  {task.title}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-3">
         <Panel

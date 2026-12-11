@@ -53,6 +53,12 @@ public class TaskController {
 		return taskService.get(principal.id(), id);
 	}
 
+	@GetMapping("/{id}/subtasks")
+	public java.util.List<TaskResponse> subtasks(@AuthenticationPrincipal UserPrincipal principal,
+			@PathVariable UUID id) {
+		return taskService.listSubtasks(principal.id(), id);
+	}
+
 	@PutMapping("/{id}")
 	public TaskResponse update(@AuthenticationPrincipal UserPrincipal principal, @PathVariable UUID id,
 			@Valid @RequestBody TaskRequest request) {

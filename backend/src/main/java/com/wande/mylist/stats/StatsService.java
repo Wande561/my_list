@@ -37,12 +37,12 @@ public class StatsService {
 		LocalDate from = today.minusDays(window - 1L);
 		Instant startOfToday = today.atStartOfDay(ZoneId.systemDefault()).toInstant();
 
-		long total = taskRepository.countByUserId(userId);
+		long total = taskRepository.countByUserIdAndParentIsNull(userId);
 		long completed = statusCount(userId).getOrDefault(TaskStatus.COMPLETED.name(), 0L);
-		long overdue = taskRepository.countByUserIdAndDueDateBeforeAndStatusNot(userId, today,
+		long overdue = taskRepository.countByUserIdAndDueDateBeforeAndStatusNotAndParentIsNull(userId, today,
 				TaskStatus.COMPLETED);
-		long dueToday = taskRepository.countByUserIdAndDueDateAndStatusNot(userId, today, TaskStatus.COMPLETED);
-		long completedToday = taskRepository.countByUserIdAndCompletedAtGreaterThanEqual(userId, startOfToday);
+		long dueToday = taskRepository.countByUserIdAndDueDateAndStatusNotAndParentIsNull(userId, today, TaskStatus.COMPLETED);
+		long completedToday = taskRepository.countByUserIdAndCompletedAtGreaterThanEqualAndParentIsNull(userId, startOfToday);
 
 		Map<String, Long> byStatus = zeroFilledStatuses(statusCount(userId));
 		Map<String, Long> byPriority = zeroFilledPriorities(priorityCount(userId));
